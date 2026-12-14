@@ -20,9 +20,9 @@
             <button onclick="switchTab('adminAddLive', this)">📹 Add Live Class</button>
             <button onclick="switchTab('adminTimetable', this)">🗓️ Timetable</button>
             <button onclick="switchTab('adminMCQ', this)">📝 Add MCQ</button>
+            <button onclick="switchTab('adminMarks', this)">📊 Student Marks</button>
         </div>
         <div class="main-content">
-            <!-- Students -->
             <div id="adminStudents" class="content-section active">
                 <h3>Student Approvals</h3>
                 <table class="admin-table">
@@ -30,8 +30,6 @@
                     <tbody id="adminStudentTable"></tbody>
                 </table>
             </div>
-            
-            <!-- Add PDF -->
             <div id="adminAddPDF" class="content-section">
                 <h3>Add New PDF</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -42,8 +40,6 @@
                     <button class="btn-submit" onclick="addPDF()">Add PDF</button>
                 </div>
             </div>
-
-            <!-- Add Short Note -->
             <div id="adminAddShortNote" class="content-section">
                 <h3>Add New Short Note</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -54,8 +50,6 @@
                     <button class="btn-submit" onclick="addShortNote()">Add Short Note</button>
                 </div>
             </div>
-
-            <!-- Add Live Class -->
             <div id="adminAddLive" class="content-section">
                 <h3>Add Live Class</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -65,8 +59,6 @@
                     <button class="btn-submit" onclick="addLive()">Add Live Class</button>
                 </div>
             </div>
-
-            <!-- Timetable -->
             <div id="adminTimetable" class="content-section">
                 <h3>Add Timetable</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -77,8 +69,6 @@
                     <button class="btn-submit" onclick="addTimetable()">Add Timetable</button>
                 </div>
             </div>
-
-            <!-- MCQ -->
             <div id="adminMCQ" class="content-section">
                 <h3>Add MCQ</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -88,6 +78,10 @@
                     <div class="input-group"><label>Answer:</label><input type="text" id="mcqAns"></div>
                     <button class="btn-submit" onclick="addMCQ()">Add MCQ</button>
                 </div>
+            </div>
+            <div id="adminMarks" class="content-section">
+                <h3>Student MCQ Marks</h3>
+                <div id="adminMarksList"></div>
             </div>
         </div>
     </div>
@@ -108,33 +102,33 @@
         }
         async function approve(id) { await fetch(`/api/admin/approve/${id}`, { method: 'PUT' }); loadStudents(); }
         async function deleteStudent(id) { if(confirm('Delete this student?')) { await fetch(`/api/admin/student/${id}`, { method: 'DELETE' }); loadStudents(); } }
+        async function addPDF() { const data = { grade: document.getElementById('pdfGrade').value, type: document.getElementById('pdfType').value, title: document.getElementById('pdfTitle').value, url: document.getElementById('pdfUrl').value }; await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('PDF Added!'); document.getElementById('pdfTitle').value=''; document.getElementById('pdfUrl').value=''; }
+        async function addShortNote() { const data = { grade: document.getElementById('noteGrade').value, type: document.getElementById('noteType').value, title: document.getElementById('noteTitle').value, url: document.getElementById('noteUrl').value }; await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('Short Note Added!'); document.getElementById('noteTitle').value=''; document.getElementById('noteUrl').value=''; }
+        async function addLive() { const data = { grade: document.getElementById('liveGrade').value, type: 'live', title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value }; await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value=''; }
+        async function addTimetable() { const data = { grade: document.getElementById('ttGrade').value, day: document.getElementById('ttDay').value, time: document.getElementById('ttTime').value, subject: document.getElementById('ttSubject').value }; await fetch('/api/admin/timetable', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('Timetable Added!'); document.getElementById('ttDay').value=''; document.getElementById('ttTime').value=''; document.getElementById('ttSubject').value=''; }
+        async function addMCQ() { const data = { grade: document.getElementById('mcqGrade').value, question: document.getElementById('mcqQ').value, options: document.getElementById('mcqOpts').value.split(','), answer: document.getElementById('mcqAns').value }; await fetch('/api/admin/mcq', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('MCQ Added!'); document.getElementById('mcqQ').value=''; document.getElementById('mcqOpts').value=''; document.getElementById('mcqAns').value=''; }
 
-        async function addPDF() {
-            const data = { grade: document.getElementById('pdfGrade').value, type: document.getElementById('pdfType').value, title: document.getElementById('pdfTitle').value, url: document.getElementById('pdfUrl').value };
-            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('PDF Added!'); document.getElementById('pdfTitle').value=''; document.getElementById('pdfUrl').value='';
+        // Admin: Marks Load
+        async function loadAllMarks() {
+            const marks = await getAllMarks();
+            const div = document.getElementById('adminMarksList');
+            div.innerHTML = '';
+            if(marks.length === 0) { div.innerHTML = '<p>තවම ලකුණු නැත.</p>'; return; }
+            marks.forEach(m => {
+                div.innerHTML += `
+                    <div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:15px;">
+                        <div style="display:flex; justify-content:space-between; width:100%;">
+                            <strong>${m.name} (${m.studentId})</strong>
+                            <span style="color:#10b981; font-weight:bold;">${m.score}/${m.total} (${m.percentage}%)</span>
+                        </div>
+                        <p style="font-size:0.85em; color:#94a3b8; margin-top:5px;">Grade ${m.grade} | ${new Date(m.createdAt).toLocaleString()}</p>
+                        ${m.wrongQuestions.length > 0 ? `<div style="margin-top:10px; font-size:0.85em; color:#ef4444;"><strong>Wrong Questions:</strong><br>${m.wrongQuestions.map(w => `Q: ${w.question}<br>Selected: ${w.selected} | Correct: ${w.correct}`).join('<br><br>')}</div>` : '<p style="color:#10b981; margin-top:5px;">All Correct!</p>'}
+                    </div>
+                `;
+            });
         }
-        async function addShortNote() {
-            const data = { grade: document.getElementById('noteGrade').value, type: document.getElementById('noteType').value, title: document.getElementById('noteTitle').value, url: document.getElementById('noteUrl').value };
-            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('Short Note Added!'); document.getElementById('noteTitle').value=''; document.getElementById('noteUrl').value='';
-        }
-        async function addLive() {
-            const data = { grade: document.getElementById('liveGrade').value, type: 'live', title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value };
-            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
-        }
-        async function addTimetable() {
-            const data = { grade: document.getElementById('ttGrade').value, day: document.getElementById('ttDay').value, time: document.getElementById('ttTime').value, subject: document.getElementById('ttSubject').value };
-            await fetch('/api/admin/timetable', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('Timetable Added!'); document.getElementById('ttDay').value=''; document.getElementById('ttTime').value=''; document.getElementById('ttSubject').value='';
-        }
-        async function addMCQ() {
-            const data = { grade: document.getElementById('mcqGrade').value, question: document.getElementById('mcqQ').value, options: document.getElementById('mcqOpts').value.split(','), answer: document.getElementById('mcqAns').value };
-            await fetch('/api/admin/mcq', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('MCQ Added!'); document.getElementById('mcqQ').value=''; document.getElementById('mcqOpts').value=''; document.getElementById('mcqAns').value='';
-        }
-        loadStudents();
+
+        loadStudents(); loadAllMarks();
         function switchTab(id, btn) { document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
