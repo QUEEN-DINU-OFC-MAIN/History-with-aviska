@@ -20,23 +20,24 @@
         <div class="form-box" id="registerFormBox">
             <h3 data-translate="studentReg">Student Registration</h3>
             <form id="regForm">
-                <div class="input-group"><label data-translate="name">Student Name:</label><input type="text" id="regName" required></div>
-                <div class="input-group"><label data-translate="grade">Grade:</label>
+                <div class="input-group"><label>Student Name:</label><input type="text" id="regName" required></div>
+                <div class="input-group"><label>Grade:</label>
                     <select id="regGrade" required><option value="">Select Grade</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option></select>
                 </div>
-                <div class="input-group"><label data-translate="school">School:</label><input type="text" id="regSchool" required></div>
-                <div class="input-group"><label data-translate="contact">Contact Number (10 digits):</label><input type="tel" id="regContact" required pattern="\d{10}" placeholder="0712345678"></div>
-                <div class="input-group"><label data-translate="password">Password:</label><input type="password" id="regPassword" required placeholder="e.g., Avishka@123"></div>
-                <div class="input-group"><label data-translate="confirmPassword">Confirm Password:</label><input type="password" id="regConfirmPassword" required></div>
-                <button type="submit" class="btn-submit" data-translate="registerBtn">Register Now</button>
+                <div class="input-group"><label>School:</label><input type="text" id="regSchool" required></div>
+                <div class="input-group"><label>O/L Exam Year:</label><input type="text" id="regExamYear" placeholder="e.g., 2026 / 2027" required></div>
+                <div class="input-group"><label>Contact Number (10 digits):</label><input type="tel" id="regContact" required pattern="\d{10}" placeholder="0712345678"></div>
+                <div class="input-group"><label>Password (8+ with @ # $):</label><input type="password" id="regPassword" required placeholder="e.g., Avishka@123"></div>
+                <div class="input-group"><label>Confirm Password:</label><input type="password" id="regConfirmPassword" required></div>
+                <button type="submit" class="btn-submit">Register Now</button>
                 <p id="regMsg" class="msg"></p>
             </form>
         </div>
         <div id="successScreen">
-            <h2 data-translate="successMsg">✅ ලියාපදිංචි වීම සාර්ථකයි!</h2>
+            <h2>✅ ලියාපදිංචි වීම සාර්ථකයි!</h2>
             <p style="color:#64748b; margin-bottom:10px;">ඔබේ Student ID එක:</p>
-            <div class="id-box"><span id="displayStudentId"></span><button class="copy-btn" onclick="copyStudentId()" data-translate="copy">Copy</button></div>
-            <a href="#" class="go-btn" onclick="goToDashboard()" data-translate="goToDashboard">Go to Dashboard</a>
+            <div class="id-box"><span id="displayStudentId"></span><button class="copy-btn" onclick="copyStudentId()">Copy</button></div>
+            <a href="#" class="go-btn" onclick="goToDashboard()">Go to Dashboard</a>
         </div>
     </div>
     <script src="js/api.js"></script>
@@ -47,7 +48,14 @@
             const password = document.getElementById('regPassword').value;
             const confirmPassword = document.getElementById('regConfirmPassword').value;
             if(password !== confirmPassword) { document.getElementById('regMsg').style.color = "red"; document.getElementById('regMsg').innerText = "Password දෙක ගැලපෙන්නේ නෑ!"; return; }
-            const data = { name: document.getElementById('regName').value, grade: document.getElementById('regGrade').value, school: document.getElementById('regSchool').value, contact: document.getElementById('regContact').value, password: password };
+            const data = {
+                name: document.getElementById('regName').value,
+                grade: document.getElementById('regGrade').value,
+                school: document.getElementById('regSchool').value,
+                contact: document.getElementById('regContact').value,
+                password: password,
+                examYear: document.getElementById('regExamYear').value
+            };
             const response = await registerUser(data);
             if(response.studentId) {
                 document.getElementById('registerFormBox').style.display = 'none';
