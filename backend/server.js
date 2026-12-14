@@ -20,10 +20,10 @@ mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register
+// 1. Register (O/L Exam Year එකතු කරලා, NIC නෑ)
 app.post('/api/register', async (req, res) => {
     try {
-        const { name, grade, school, contact, password } = req.body;
+        const { name, grade, school, contact, password, examYear } = req.body;
         if (!/^\d{10}$/.test(contact)) return res.status(400).json({ message: "දුරකථන අංකය ඉලක්කම් 10ක් විය යුතුයි!" });
         const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@#$!%*?&])[A-Za-z\d@#$!%*?&]{8,}$/;
         if (!passwordRegex.test(password)) return res.status(400).json({ message: "Password අකුරු 8ක්, ඉලක්කම් සහ @ # $ symbol එකක් තියෙන්න ඕනේ!" });
@@ -33,9 +33,12 @@ app.post('/api/register', async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
         const studentId = `STU${grade}-${Math.floor(1000 + Math.random() * 9000)}`;
-        const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword });
+        const newUser = new User({ 
+            studentId, name, grade, school, contact, password: hashedPassword, 
+            examYear: examYear || 'O/L ' + new Date().getFullYear()
+        });
         await newUser.save();
-        res.status(201).json({ message: "Registered Successfully!", studentId, user: { studentId, name, grade, school, contact, isApproved: false, role: 'student' } });
+        res.status(201).json({ message: "Registered Successfully!", studentId, user: newUser });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
@@ -55,44 +58,39 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// 3. Admin: Students
+// 3. Profile Update
+app.put('/api/student/profile/:id', async (req, res) => {
+    try {
+        const updated = await User.findByIdAndUpdate(req.params.id, req.body, { new: true });
+        res.json({ message: "Profile Updated", user: updated });
+    } catch (error) { res.status(500).json({ message: "Error updating profile" }); }
+});
+
+// 4. Admin: Students
 app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ role: 'student' })); });
 app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUpdate(req.params.id, { isApproved: true }); res.json({ message: "Approved" }); });
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
-// 4. Admin: Content
+// 5. Admin: Content
 app.post('/api/admin/content', async (req, res) => { await new Content(req.body).save(); res.json({ message: "Content Added" }); });
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
 
-// 5. Admin: Timetable
+// 6. Admin: Timetable
 app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.body).save(); res.json({ message: "Timetable Added" }); });
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
 
-// 6. Admin: MCQ
+// 7. Admin: MCQ
 app.post('/api/admin/mcq', async (req, res) => { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); });
 app.get('/api/mcq/:grade', async (req, res) => { res.json(await MCQ.find({ grade: req.params.grade })); });
 
-// 7. Chat
+// 8. Chat
 app.post('/api/chat', async (req, res) => { await new Chat(req.body).save(); res.json({ message: "Msg Sent" }); });
 app.get('/api/chat/:grade', async (req, res) => { res.json(await Chat.find({ grade: req.params.grade }).sort({ createdAt: 1 })); });
 
-// 8. MCQ Marks (Save + Get)
-app.post('/api/marks', async (req, res) => {
-    try {
-        await new Mark(req.body).save();
-        res.json({ message: "Marks Saved" });
-    } catch (error) { res.status(500).json({ message: "Error saving marks" }); }
-});
-app.get('/api/marks/:studentId', async (req, res) => {
-    try {
-        res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 }));
-    } catch (error) { res.status(500).json({ message: "Error fetching marks" }); }
-});
-app.get('/api/admin/marks', async (req, res) => {
-    try {
-        res.json(await Mark.find().sort({ createdAt: -1 }));
-    } catch (error) { res.status(500).json({ message: "Error fetching marks" }); }
-});
+// 9. Marks
+app.post('/api/marks', async (req, res) => { await new Mark(req.body).save(); res.json({ message: "Marks Saved" }); });
+app.get('/api/marks/:studentId', async (req, res) => { res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
+app.get('/api/admin/marks', async (req, res) => { res.json(await Mark.find().sort({ createdAt: -1 })); });
 
 // ===== Frontend Routes =====
 const frontendPath = path.join(__dirname, '../frontend');
