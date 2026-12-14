@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1>
+        <div class="nav-links"><button onclick="logout()" style="background:#dc3545;">Logout</button></div>
+    </nav>
+    <div class="dashboard-layout">
+        <div class="sidebar">
+            <h3>Admin Panel</h3>
+            <button class="active" onclick="switchTab('adminStudents', this)">👨‍🎓 Students</button>
+            <button onclick="switchTab('adminAddClass', this)">➕ Add Content</button>
+        </div>
+        <div class="main-content">
+            <div id="adminStudents" class="content-section active">
+                <h3>Student Approvals</h3>
+                <table class="admin-table">
+                    <thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Contact</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody id="adminStudentTable"></tbody>
+                </table>
+            </div>
+            <div id="adminAddClass" class="content-section">
+                <h3>Add New Content</h3>
+                <div class="form-box" style="max-width:100%;">
+                    <div class="input-group"><label>Grade:</label><select id="adminClassGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Type:</label><select id="adminClassType">
+                        <option value="free_pdf">📄 Free PDF</option>
+                        <option value="paid_pdf">💎 Paid PDF</option>
+                        <option value="live">📹 Live Class</option>
+                    </select></div>
+                    <div class="input-group"><label>Title:</label><input type="text" id="adminClassTitle"></div>
+                    <div class="input-group"><label>URL:</label><input type="text" id="adminClassUrl"></div>
+                    <button class="btn-submit" onclick="addContent()">Add Content</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        let adminUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if(!adminUser || adminUser.role !== 'admin') window.location.href = 'admin-login.html';
+
+        async function loadStudents() {
+            const res = await fetch('http://localhost:5000/api/admin/students');
+            const students = await res.json();
+            const tbody = document.getElementById('adminStudentTable');
+            tbody.innerHTML = '';
+            students.forEach(s => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td>
+                        <td>${s.isApproved ? '✅' : '⏳'}</td>
+                        <td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''}</td>
+                    </tr>`;
+            });
+        }
+        async function approve(id) {
+            await fetch(`http://localhost:5000/api/admin/approve/${id}`, { method: 'PUT' });
+            loadStudents();
+        }
+        async function addContent() {
+            const data = {
+                grade: document.getElementById('adminClassGrade').value,
+                type: document.getElementById('adminClassType').value,
+                title: document.getElementById('adminClassTitle').value,
+                url: document.getElementById('adminClassUrl').value
+            };
+            await fetch('http://localhost:5000/api/admin/content', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+            });
+            alert('Content Added!');
+            document.getElementById('adminClassTitle').value = '';
+            document.getElementById('adminClassUrl').value = '';
+        }
+        loadStudents();
+        function switchTab(id, btn) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+    </script>
+</body>
+</html>
