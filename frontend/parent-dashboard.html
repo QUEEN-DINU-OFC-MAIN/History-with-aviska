@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
+        <div class="nav-links"><button onclick="logout()" style="background:#dc3545;">Logout</button></div>
+    </nav>
+    <div class="dashboard-layout">
+        <div class="main-content">
+            <div class="top-bar">
+                <h2>👨‍👩‍👧 Parent View - <span id="studentName"></span></h2>
+                <p>ID: <strong id="studentId"></strong></p>
+            </div>
+            <div class="stat-cards" style="display:grid; grid-template-columns:1fr; gap:15px; margin-bottom:20px;">
+                <div class="stat-card"><div class="stat-icon icon-green">📊</div><div class="stat-info"><h3 id="totalMarks">0</h3><p>MCQ Attempts</p></div></div>
+                <div class="stat-card"><div class="stat-icon icon-blue">📜</div><div class="stat-info"><h3 id="totalCerts">0</h3><p>Certificates</p></div></div>
+            </div>
+            <h3 style="color:#3b82f6; margin-bottom:15px;">📊 Recent Marks</h3>
+            <div id="parentMarks"></div>
+        </div>
+    </div>
+    <script>
+        const parentData = JSON.parse(localStorage.getItem('parentView'));
+        if(!parentData) window.location.href = '/parent-login';
+        document.getElementById('studentName').innerText = parentData.student.name;
+        document.getElementById('studentId').innerText = parentData.student.studentId;
+        document.getElementById('totalMarks').innerText = parentData.marks.length;
+        document.getElementById('totalCerts').innerText = parentData.certificates.length;
+        const marksDiv = document.getElementById('parentMarks');
+        parentData.marks.forEach(m => {
+            marksDiv.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div style="display:flex; justify-content:space-between; width:100%;"><strong>${m.score}/${m.total}</strong><span style="color:#10b981; font-weight:bold;">${m.percentage}%</span></div><p style="font-size:0.8em; color:#94a3b8;">${new Date(m.createdAt).toLocaleString()}</p></div>`;
+        });
+        if(parentData.marks.length === 0) marksDiv.innerHTML = '<p style="color:#64748b;">තවම ලකුණු නැත.</p>';
+        function logout() { localStorage.removeItem('parentView'); window.location.href = '/'; }
+    </script>
+</body>
+</html>
