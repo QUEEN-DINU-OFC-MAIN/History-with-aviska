@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
+const path = require('path'); // <-- අලුතින් එකතු කළා
 require('dotenv').config();
 
 const User = require('./models/User');
@@ -75,6 +76,15 @@ app.get('/api/content/:grade', async (req, res) => {
     const contents = await Content.find({ grade: req.params.grade });
     res.json(contents);
 });
+
+// ===== අලුතින් එකතු කළ Frontend Serve කරන කොටස =====
+app.use(express.static(path.join(__dirname, '../frontend')));
+
+// ඕනෑම අනිත් route එකකට ගියාම index.html එක පෙන්නන්න
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../frontend/index.html'));
+});
+// =================================================
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
