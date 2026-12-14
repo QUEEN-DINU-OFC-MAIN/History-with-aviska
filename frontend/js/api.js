@@ -16,6 +16,11 @@ const getCertificates = async (studentId) => (await fetch(`${API_URL}/certificat
 const parentLogin = async (data) => (await fetch(`${API_URL}/parent/login`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
 const getNotifications = async (grade) => (await fetch(`${API_URL}/notifications/${grade}`)).json();
 
+// අලුත් APIs
+const deleteContent = async (id) => (await fetch(`${API_URL}/admin/content/${id}`, { method: 'DELETE' })).json();
+const deleteTimetable = async (id) => (await fetch(`${API_URL}/admin/timetable/${id}`, { method: 'DELETE' })).json();
+const getAdminStats = async () => (await fetch(`${API_URL}/admin/stats`)).json();
+
 function showLoading() {
     const loader = document.createElement('div');
     loader.id = 'haLoader';
