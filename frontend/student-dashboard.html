@@ -8,8 +8,8 @@
     <style>
         body.dark-dash { background: #0a0e17; color: #fff; }
         body.light-mode { background: #f4f7f6; color: #333; }
-        body.light-mode .stat-card, body.light-mode .welcome-banner, body.light-mode .mcq-card, body.light-mode .profile-card { background: #fff; border-color: #ddd; color: #333; }
-        body.light-mode .stat-info h3, body.light-mode .welcome-banner h2 { color: #333; }
+        body.light-mode .stat-card, body.light-mode .welcome-banner, body.light-mode .mcq-card, body.light-mode .profile-card, body.light-mode .card { background: #fff; border-color: #ddd; color: #333; }
+        body.light-mode .stat-info h3, body.light-mode .welcome-banner h2, body.light-mode .card h4 { color: #333; }
         body.light-mode .bottom-nav { background: #fff; border-top-color: #ddd; }
         body.light-mode .bottom-nav button { color: #666; }
         body.light-mode .bottom-nav button.active { color: #2563eb; }
@@ -103,7 +103,13 @@
 
             <div id="pdfTab" class="content-section"><h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF Files</h3><div class="dashboard-grid" id="pdfGrid"></div></div>
             <div id="shortNoteTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📝 Short Notes</h3><div class="dashboard-grid" id="shortNoteGrid"></div></div>
-            <div id="liveClassTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3><div class="dashboard-grid" id="liveGrid"></div></div>
+            
+            <!-- LIVE CLASS TAB (Free + Paid) -->
+            <div id="liveClassTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3>
+                <div id="liveGrid"></div>
+            </div>
+
             <div id="timetableTab" class="content-section"><h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3><div id="timetableList"></div></div>
 
             <div id="mcqTab" class="content-section">
@@ -163,6 +169,7 @@
         <button class="active" onclick="switchTab('homeTab', this)"><span class="icon">🏠</span>Home</button>
         <button onclick="switchTab('pdfTab', this)"><span class="icon">📄</span>PDF</button>
         <button onclick="switchTab('shortNoteTab', this)"><span class="icon">📝</span>Notes</button>
+        <button onclick="switchTab('liveClassTab', this)"><span class="icon">📹</span>Live</button>
         <button onclick="switchTab('timetableTab', this)"><span class="icon">🗓️</span>Time</button>
         <button onclick="switchTab('mcqTab', this)"><span class="icon">📝</span>MCQ</button>
         <button onclick="switchTab('marksTab', this)"><span class="icon">📊</span>Marks</button>
@@ -178,50 +185,44 @@
         let currentUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!currentUser || currentUser.role === 'admin') window.location.href = '/login';
 
-        document.getElementById('studentNameDisplay').innerText = currentUser.name;
-        document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
-        if(!currentUser.isApproved) { document.getElementById('notificationBar').style.display = 'flex'; document.getElementById('pendingCount').innerText = "1"; document.getElementById('notifCount').innerText = "1"; }
-
-        // Dark/Light Mode
-        function toggleMode() {
-            document.body.classList.toggle('light-mode');
-            const isLight = document.body.classList.contains('light-mode');
-            document.getElementById('modeBtn').innerText = isLight ? '☀️ Light' : '🌙 Dark';
-            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+        async function refreshUserStatus() {
+            try {
+                const res = await fetch(`/api/student/${currentUser._id}`);
+                if(res.ok) {
+                    const updatedUser = await res.json();
+                    currentUser = updatedUser;
+                    localStorage.setItem('loggedInUser', JSON.stringify(updatedUser));
+                }
+            } catch(e) { console.log("Refresh error", e); }
         }
+
+        async function initDashboard() {
+            await refreshUserStatus();
+            document.getElementById('studentNameDisplay').innerText = currentUser.name;
+            document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
+            
+            if(!currentUser.isApproved) { 
+                document.getElementById('notificationBar').style.display = 'flex'; 
+                document.getElementById('pendingCount').innerText = "1"; 
+                document.getElementById('notifCount').innerText = "1"; 
+            } else {
+                document.getElementById('notificationBar').style.display = 'none';
+                document.getElementById('pendingCount').innerText = "0";
+                document.getElementById('notifCount').innerText = "0";
+            }
+            loadProfileFields();
+            loadContent(); loadTimetable(); loadMCQ(); loadMarks(); loadLeaderboard(); loadCertificates(); loadChat();
+        }
+
+        function toggleMode() { document.body.classList.toggle('light-mode'); const isLight = document.body.classList.contains('light-mode'); document.getElementById('modeBtn').innerText = isLight ? '☀️ Light' : '🌙 Dark'; localStorage.setItem('theme', isLight ? 'light' : 'dark'); }
         if(localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); document.getElementById('modeBtn').innerText = '☀️ Light'; }
 
-        // Push Notification
-        function requestNotif() {
-            if(!("Notification" in window)) { alert("Notifications not supported"); return; }
-            Notification.requestPermission().then(perm => {
-                if(perm === "granted") {
-                    new Notification("History with Avishka", { body: "🔔 අලුත් පන්ති සහ දැනුම්දීම් ගැන දැනගන්න!", icon: "https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" });
-                }
-            });
-        }
+        function requestNotif() { if(!("Notification" in window)) { alert("Notifications not supported"); return; } Notification.requestPermission().then(perm => { if(perm === "granted") { new Notification("History with Avishka", { body: "🔔 අලුත් පන්ති සහ දැනුම්දීම් ගැන දැනගන්න!", icon: "https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" }); } }); }
 
-        // Profile Load
         function loadProfileFields() {
-            document.getElementById('pFullName').value = currentUser.name || '';
-            document.getElementById('pFirstName').value = currentUser.firstName || '';
-            document.getElementById('pLastName').value = currentUser.lastName || '';
-            document.getElementById('pBirthday').value = currentUser.birthday || '';
-            document.getElementById('pGender').value = currentUser.gender || 'Male';
-            document.getElementById('pProfilePic').value = currentUser.profilePic || '';
-            document.getElementById('pPhone').value = currentUser.contact || '';
-            document.getElementById('pWhatsApp').value = currentUser.whatsapp || '';
-            document.getElementById('pDistrict').value = currentUser.district || '';
-            document.getElementById('pAddress').value = currentUser.address || '';
-            document.getElementById('pGuardianName').value = currentUser.guardianName || '';
-            document.getElementById('pGuardianPhone').value = currentUser.guardianPhone || '';
-            document.getElementById('pMedium').value = currentUser.medium || 'Sinhala';
-            document.getElementById('pExamYear').value = currentUser.examYear || '';
-            document.getElementById('pInstitute').value = currentUser.institute || '';
-            document.getElementById('pSchool').value = currentUser.school || '';
+            document.getElementById('pFullName').value = currentUser.name || ''; document.getElementById('pFirstName').value = currentUser.firstName || ''; document.getElementById('pLastName').value = currentUser.lastName || ''; document.getElementById('pBirthday').value = currentUser.birthday || ''; document.getElementById('pGender').value = currentUser.gender || 'Male'; document.getElementById('pProfilePic').value = currentUser.profilePic || ''; document.getElementById('pPhone').value = currentUser.contact || ''; document.getElementById('pWhatsApp').value = currentUser.whatsapp || ''; document.getElementById('pDistrict').value = currentUser.district || ''; document.getElementById('pAddress').value = currentUser.address || ''; document.getElementById('pGuardianName').value = currentUser.guardianName || ''; document.getElementById('pGuardianPhone').value = currentUser.guardianPhone || ''; document.getElementById('pMedium').value = currentUser.medium || 'Sinhala'; document.getElementById('pExamYear').value = currentUser.examYear || ''; document.getElementById('pInstitute').value = currentUser.institute || ''; document.getElementById('pSchool').value = currentUser.school || '';
             if(currentUser.profilePic) document.getElementById('navProfilePic').src = currentUser.profilePic;
         }
-        loadProfileFields();
 
         async function saveProfile() {
             const data = { name: document.getElementById('pFullName').value, firstName: document.getElementById('pFirstName').value, lastName: document.getElementById('pLastName').value, birthday: document.getElementById('pBirthday').value, gender: document.getElementById('pGender').value, profilePic: document.getElementById('pProfilePic').value, contact: document.getElementById('pPhone').value, whatsapp: document.getElementById('pWhatsApp').value, district: document.getElementById('pDistrict').value, address: document.getElementById('pAddress').value, guardianName: document.getElementById('pGuardianName').value, guardianPhone: document.getElementById('pGuardianPhone').value, medium: document.getElementById('pMedium').value, examYear: document.getElementById('pExamYear').value, institute: document.getElementById('pInstitute').value, school: document.getElementById('pSchool').value };
@@ -233,11 +234,30 @@
             const contents = await getContent(currentUser.grade);
             let pdfGrid = document.getElementById('pdfGrid'), shortNoteGrid = document.getElementById('shortNoteGrid'), liveGrid = document.getElementById('liveGrid');
             pdfGrid.innerHTML=''; shortNoteGrid.innerHTML=''; liveGrid.innerHTML='';
+            
             contents.forEach(c => {
-                if(c.type === 'free_pdf' || c.type === 'paid_pdf') { const isPaid = c.type === 'paid_pdf', isLocked = isPaid && !currentUser.isApproved; pdfGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#2563eb'}"><h4>📄 ${c.title} ${isPaid?'<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>':'<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} PDF</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'};">${isLocked?'Locked':'View PDF'}</button></div>`; }
-                if(c.type === 'free_note' || c.type === 'paid_note') { const isPaid = c.type === 'paid_note', isLocked = isPaid && !currentUser.isApproved; shortNoteGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#10b981'}"><h4>📝 ${c.title} ${isPaid?'<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>':'<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} Short Note</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'View Note'}</button></div>`; }
-                if(c.type === 'live') { const isLocked = !currentUser.isApproved; liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#10b981;"><h4>📹 ${c.title} ${isLocked?'🔒':''}</h4><p>Live Class</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'Join Class'}</button></div>`; }
+                // PDF
+                if(c.type === 'free_pdf' || c.type === 'paid_pdf') { 
+                    const isPaid = c.type === 'paid_pdf', isLocked = isPaid && !currentUser.isApproved; 
+                    pdfGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#2563eb'}"><h4>📄 ${c.title} ${isPaid?'<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>':'<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} PDF</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'};">${isLocked?'Locked':'View PDF'}</button></div>`; 
+                }
+                // Short Note
+                if(c.type === 'free_note' || c.type === 'paid_note') { 
+                    const isPaid = c.type === 'paid_note', isLocked = isPaid && !currentUser.isApproved; 
+                    shortNoteGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#10b981'}"><h4>📝 ${c.title} ${isPaid?'<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>':'<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} Short Note</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'View Note'}</button></div>`; 
+                }
+                // Live Class (Free & Paid)
+                if(c.type === 'free_live') {
+                    liveGrid.innerHTML += `<div class="card" style="border-left-color:#10b981;"><h4>📹 ${c.title} <span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span></h4><p>Free Live Class</p><button class="btn" onclick="window.open('${c.url}', '_blank')" style="background:#10b981;">Join Class</button></div>`;
+                }
+                if(c.type === 'paid_live' || c.type === 'live') {
+                    const isLocked = !currentUser.isApproved;
+                    liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#dc2626;"><h4>📹 ${c.title} <span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span> ${isLocked?'🔒':''}</h4><p>Premium Live Class</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'Join Class'}</button></div>`;
+                }
             });
+            if(pdfGrid.innerHTML==='') pdfGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම PDF එකතු කර නැත.</p>';
+            if(shortNoteGrid.innerHTML==='') shortNoteGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Short Notes එකතු කර නැත.</p>';
+            if(liveGrid.innerHTML==='') liveGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Live Classes එකතු කර නැත.</p>';
         }
 
         async function loadTimetable() {
@@ -253,7 +273,6 @@
             document.getElementById('submitMcqBtn').style.display = mcqData.length > 0 ? 'block' : 'none';
             if(mcqData.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම MCQ එකතු කර නැත.</p>'; return; }
             mcqData.forEach((m, idx) => { div.innerHTML += `<div class="mcq-card" id="mcq-${idx}"><p class="q-text">${idx+1}. ${m.question}</p>${m.options.map(opt => `<label class="mcq-option" id="opt-${idx}-${opt.trim()}"><input type="radio" name="q${idx}" value="${opt.trim()}"> ${opt.trim()}</label>`).join('')}</div>`; });
-            // Start Timer (60 minutes)
             startTimer(60 * 60);
         }
 
@@ -267,7 +286,7 @@
                 if(remaining <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; alert('⏰ වෙලාව ඉවරයි! Auto Submit වෙනවා.'); submitMCQ(); return; }
                 const mins = Math.floor(remaining / 60); const secs = remaining % 60;
                 timerText.innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
-                if(remaining <= 600) timerBox.classList.add('low-time'); // අන්තිම විනාඩි 10
+                if(remaining <= 600) timerBox.classList.add('low-time');
                 else timerBox.classList.remove('low-time');
             }, 1000);
         }
@@ -328,11 +347,11 @@
         }
         async function sendChatMessage() { const input = document.getElementById('chatInput'); const msg = input.value.trim(); if(!msg) return; await sendChat({ grade: currentUser.grade, sender: currentUser.name, message: msg }); input.value = ''; loadChat(); }
 
-        loadContent(); loadTimetable(); loadMCQ(); loadMarks(); loadLeaderboard(); loadCertificates(); loadChat();
-
         function switchTab(tabId, btn) { document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active')); document.getElementById(tabId).classList.add('active'); document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active')); if(btn) btn.classList.add('active'); }
         function switchTabByName(tabId) { document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active')); document.getElementById(tabId).classList.add('active'); }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
+
+        initDashboard();
     </script>
 </body>
 </html>
