@@ -10,6 +10,10 @@ const saveMarks = async (data) => (await fetch(`${API_URL}/marks`, { method: 'PO
 const getMarks = async (studentId) => (await fetch(`${API_URL}/marks/${studentId}`)).json();
 const getAllMarks = async () => (await fetch(`${API_URL}/admin/marks`)).json();
 const updateProfile = async (id, data) => (await fetch(`${API_URL}/student/profile/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
+const getLeaderboard = async (grade) => (await fetch(`${API_URL}/leaderboard/${grade}`)).json();
+const issueCertificate = async (data) => (await fetch(`${API_URL}/certificate`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
+const getCertificates = async (studentId) => (await fetch(`${API_URL}/certificate/${studentId}`)).json();
+const parentLogin = async (data) => (await fetch(`${API_URL}/parent/login`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
 
 function showLoading() {
     const loader = document.createElement('div');
