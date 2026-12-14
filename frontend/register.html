@@ -5,70 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Register</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        .auth-container { background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.75)), url('https://i.ibb.co/gLLCdHkd/IMG-20261211-WA0023.jpg') center/cover no-repeat !important; }
+        #successScreen { display: none; position: relative; z-index: 1; background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 100%; max-width: 450px; text-align: center; }
+        #successScreen h2 { color: #10b981; margin-bottom: 20px; }
+        #successScreen .id-box { background: #f1f5f9; padding: 15px; border-radius: 10px; font-size: 1.3em; font-weight: bold; color: #1e293b; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        #successScreen .copy-btn { background: #10b981; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        #successScreen .go-btn { display: block; width: 100%; padding: 14px; background: #2563eb; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; margin-top: 15px; }
+    </style>
 </head>
 <body>
     <nav><h1 onclick="window.location.href='/'">📚 History with Avishka</h1></nav>
     <div class="auth-container">
-        <div class="form-box">
-            <h3>Student Registration</h3>
+        <div class="form-box" id="registerFormBox">
+            <h3 data-translate="studentReg">Student Registration</h3>
             <form id="regForm">
-                <div class="input-group"><label>Student Name:</label><input type="text" id="regName" required></div>
-                <div class="input-group"><label>Grade:</label>
-                    <select id="regGrade" required>
-                        <option value="">Select Grade</option>
-                        <option value="9">Grade 9</option>
-                        <option value="10">Grade 10</option>
-                        <option value="11">Grade 11</option>
-                    </select>
+                <div class="input-group"><label data-translate="name">Student Name:</label><input type="text" id="regName" required></div>
+                <div class="input-group"><label data-translate="grade">Grade:</label>
+                    <select id="regGrade" required><option value="">Select Grade</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option></select>
                 </div>
-                <div class="input-group"><label>School:</label><input type="text" id="regSchool" required></div>
-                <div class="input-group"><label>Contact Number (10 digits):</label><input type="tel" id="regContact" required pattern="\d{10}" placeholder="0712345678"></div>
-                <div class="input-group"><label>Password:</label><input type="password" id="regPassword" required></div>
-                <button type="submit" class="btn-submit">Register Now</button>
+                <div class="input-group"><label data-translate="school">School:</label><input type="text" id="regSchool" required></div>
+                <div class="input-group"><label data-translate="contact">Contact Number (10 digits):</label><input type="tel" id="regContact" required pattern="\d{10}" placeholder="0712345678"></div>
+                <div class="input-group"><label data-translate="password">Password:</label><input type="password" id="regPassword" required placeholder="e.g., Avishka@123"></div>
+                <div class="input-group"><label data-translate="confirmPassword">Confirm Password:</label><input type="password" id="regConfirmPassword" required></div>
+                <button type="submit" class="btn-submit" data-translate="registerBtn">Register Now</button>
                 <p id="regMsg" class="msg"></p>
-                
-                <div id="successBox" class="success-box">
-                    ලියාපදිංචිය සාර්ථකයි!<br>
-                    ඔබේ Student ID එක: <strong id="displayStudentId"></strong>
-                    <button type="button" onclick="copyStudentId()" style="margin-left:10px; padding:5px 10px; background:#28a745; color:white; border:none; border-radius:5px; cursor:pointer;">Copy</button>
-                    <br>
-                    <a href="#" onclick="goToDashboard()" style="color:blue; margin-top:10px; display:block;">Dashboard එකට යන්න</a>
-                </div>
             </form>
+        </div>
+        <div id="successScreen">
+            <h2 data-translate="successMsg">✅ ලියාපදිංචි වීම සාර්ථකයි!</h2>
+            <p style="color:#64748b; margin-bottom:10px;">ඔබේ Student ID එක:</p>
+            <div class="id-box"><span id="displayStudentId"></span><button class="copy-btn" onclick="copyStudentId()" data-translate="copy">Copy</button></div>
+            <a href="#" class="go-btn" onclick="goToDashboard()" data-translate="goToDashboard">Go to Dashboard</a>
         </div>
     </div>
     <script src="js/api.js"></script>
+    <script src="js/translate.js"></script>
     <script>
         document.getElementById('regForm').addEventListener('submit', async function(e) {
             e.preventDefault();
-            const data = {
-                name: document.getElementById('regName').value,
-                grade: document.getElementById('regGrade').value,
-                school: document.getElementById('regSchool').value,
-                contact: document.getElementById('regContact').value,
-                password: document.getElementById('regPassword').value
-            };
-            
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+            if(password !== confirmPassword) { document.getElementById('regMsg').style.color = "red"; document.getElementById('regMsg').innerText = "Password දෙක ගැලපෙන්නේ නෑ!"; return; }
+            const data = { name: document.getElementById('regName').value, grade: document.getElementById('regGrade').value, school: document.getElementById('regSchool').value, contact: document.getElementById('regContact').value, password: password };
             const response = await registerUser(data);
             if(response.studentId) {
-                document.getElementById('regMsg').innerText = "";
-                document.getElementById('successBox').style.display = 'block';
+                document.getElementById('registerFormBox').style.display = 'none';
+                document.getElementById('successScreen').style.display = 'block';
                 document.getElementById('displayStudentId').innerText = response.studentId;
                 localStorage.setItem('loggedInUser', JSON.stringify(response.user));
-            } else {
-                document.getElementById('regMsg').style.color = "red";
-                document.getElementById('regMsg').innerText = response.message;
-            }
+            } else { document.getElementById('regMsg').style.color = "red"; document.getElementById('regMsg').innerText = response.message; }
         });
-
-        function copyStudentId() {
-            const id = document.getElementById('displayStudentId').innerText;
-            navigator.clipboard.writeText(id).then(() => alert("Student ID copied!"));
-        }
-
-        function goToDashboard() {
-            window.location.href = '/student-dashboard';
-        }
+        function copyStudentId() { const id = document.getElementById('displayStudentId').innerText; navigator.clipboard.writeText(id).then(() => alert("Student ID copied!")); }
+        function goToDashboard() { window.location.href = '/student-dashboard'; }
     </script>
 </body>
 </html>
