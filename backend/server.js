@@ -10,6 +10,7 @@ const Content = require('./models/Content');
 const Timetable = require('./models/Timetable');
 const MCQ = require('./models/MCQ');
 const Chat = require('./models/Chat');
+const Mark = require('./models/Mark');
 
 const app = express();
 app.use(express.json());
@@ -60,10 +61,7 @@ app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUp
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
 // 4. Admin: Content
-app.post('/api/admin/content', async (req, res) => { 
-    try { await new Content(req.body).save(); res.json({ message: "Content Added" }); } 
-    catch (error) { res.status(500).json({ message: "Error adding content" }); }
-});
+app.post('/api/admin/content', async (req, res) => { await new Content(req.body).save(); res.json({ message: "Content Added" }); });
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
 
 // 5. Admin: Timetable
@@ -71,18 +69,30 @@ app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.b
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
 
 // 6. Admin: MCQ
-app.post('/api/admin/mcq', async (req, res) => { 
-    try { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); } 
-    catch (error) { res.status(500).json({ message: "Error adding MCQ" }); }
-});
-app.get('/api/mcq/:grade', async (req, res) => { 
-    try { res.json(await MCQ.find({ grade: req.params.grade })); } 
-    catch (error) { res.status(500).json({ message: "Error fetching MCQ" }); }
-});
+app.post('/api/admin/mcq', async (req, res) => { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); });
+app.get('/api/mcq/:grade', async (req, res) => { res.json(await MCQ.find({ grade: req.params.grade })); });
 
 // 7. Chat
 app.post('/api/chat', async (req, res) => { await new Chat(req.body).save(); res.json({ message: "Msg Sent" }); });
 app.get('/api/chat/:grade', async (req, res) => { res.json(await Chat.find({ grade: req.params.grade }).sort({ createdAt: 1 })); });
+
+// 8. MCQ Marks (Save + Get)
+app.post('/api/marks', async (req, res) => {
+    try {
+        await new Mark(req.body).save();
+        res.json({ message: "Marks Saved" });
+    } catch (error) { res.status(500).json({ message: "Error saving marks" }); }
+});
+app.get('/api/marks/:studentId', async (req, res) => {
+    try {
+        res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 }));
+    } catch (error) { res.status(500).json({ message: "Error fetching marks" }); }
+});
+app.get('/api/admin/marks', async (req, res) => {
+    try {
+        res.json(await Mark.find().sort({ createdAt: -1 }));
+    } catch (error) { res.status(500).json({ message: "Error fetching marks" }); }
+});
 
 // ===== Frontend Routes =====
 const frontendPath = path.join(__dirname, '../frontend');
