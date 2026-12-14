@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav><h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1></nav>
+    <div class="auth-container">
+        <div class="form-box">
+            <h3>Student Registration</h3>
+            <form id="regForm">
+                <div class="input-group"><label>Student Name:</label><input type="text" id="regName" required></div>
+                <div class="input-group"><label>Grade:</label>
+                    <select id="regGrade" required>
+                        <option value="">Select Grade</option>
+                        <option value="9">Grade 9</option>
+                        <option value="10">Grade 10</option>
+                        <option value="11">Grade 11</option>
+                    </select>
+                </div>
+                <div class="input-group"><label>School:</label><input type="text" id="regSchool" required></div>
+                <div class="input-group"><label>Contact Number:</label><input type="tel" id="regContact" required></div>
+                <div class="input-group"><label>Password:</label><input type="password" id="regPassword" required></div>
+                <button type="submit" class="btn-submit">Register Now</button>
+                <p id="regMsg" class="msg"></p>
+                <div id="successBox" class="success-box">
+                    ලියාපදිංචිය සාර්ථකයි!<br>
+                    ඔබේ Student ID එක: <strong id="displayStudentId"></strong><br>
+                    <a href="login.html" style="color:blue;">Login වෙන්න මෙතනින්</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        document.getElementById('regForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('regName').value,
+                grade: document.getElementById('regGrade').value,
+                school: document.getElementById('regSchool').value,
+                contact: document.getElementById('regContact').value,
+                password: document.getElementById('regPassword').value
+            };
+            const response = await registerUser(data);
+            if(response.studentId) {
+                document.getElementById('regMsg').innerText = "";
+                document.getElementById('successBox').style.display = 'block';
+                document.getElementById('displayStudentId').innerText = response.studentId;
+                this.reset();
+            } else {
+                document.getElementById('regMsg').style.color = "red";
+                document.getElementById('regMsg').innerText = response.message;
+            }
+        });
+    </script>
+</body>
+</html>
