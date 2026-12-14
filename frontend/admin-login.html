@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav><h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1></nav>
+    <div class="auth-container">
+        <div class="form-box">
+            <h3>Admin Login</h3>
+            <div class="input-group"><label>Password:</label><input type="password" id="adminPass"></div>
+            <button class="btn-submit" onclick="adminLogin()">Login</button>
+            <p id="adminMsg" class="msg"></p>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        async function adminLogin() {
+            const data = {
+                contact: "admin",
+                password: document.getElementById('adminPass').value,
+                isAdmin: true
+            };
+            const response = await loginUser(data);
+            if(response.user) {
+                localStorage.setItem('loggedInUser', JSON.stringify(response.user));
+                window.location.href = 'admin-dashboard.html';
+            } else {
+                document.getElementById('adminMsg').innerText = response.message;
+            }
+        }
+    </script>
+</body>
+</html>
