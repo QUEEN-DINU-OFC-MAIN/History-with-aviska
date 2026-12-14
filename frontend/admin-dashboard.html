@@ -6,24 +6,11 @@
     <title>Admin Dashboard</title>
     <link rel="stylesheet" href="css/style.css">
     <style>
-        /* Tab Content Hide/Show */
         .content-section { display: none; }
         .content-section.active { display: block; }
-        
-        /* File Upload Input Style */
-        .file-upload-box {
-            border: 2px dashed #3b82f6;
-            padding: 20px;
-            border-radius: 10px;
-            text-align: center;
-            background: #f8fafc;
-            cursor: pointer;
-            margin-bottom: 15px;
-        }
+        .file-upload-box { border: 2px dashed #3b82f6; padding: 20px; border-radius: 10px; text-align: center; background: #f8fafc; cursor: pointer; margin-bottom: 15px; }
         .file-upload-box input[type="file"] { display: none; }
         .file-upload-box label { cursor: pointer; color: #2563eb; font-weight: bold; display: block; }
-        
-        /* Admin Table Scroll */
         .table-responsive { overflow-x: auto; }
     </style>
 </head>
@@ -63,7 +50,6 @@
                     <div class="input-group"><label>Grade:</label><select id="pdfGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
                     <div class="input-group"><label>Type:</label><select id="pdfType"><option value="free_pdf">📄 Free PDF</option><option value="paid_pdf">💎 Paid PDF</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="pdfTitle"></div>
-                    
                     <div class="file-upload-box">
                         <input type="file" id="pdfFile" accept=".pdf">
                         <label for="pdfFile">📤 Click to Upload PDF File</label>
@@ -80,7 +66,6 @@
                     <div class="input-group"><label>Grade:</label><select id="noteGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
                     <div class="input-group"><label>Type:</label><select id="noteType"><option value="free_note">📝 Free Short Note</option><option value="paid_note">💎 Paid Short Note</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="noteTitle"></div>
-                    
                     <div class="file-upload-box">
                         <input type="file" id="noteFile" accept=".pdf,.doc,.docx,.jpg,.png">
                         <label for="noteFile">📤 Click to Upload Short Note</label>
@@ -90,11 +75,17 @@
                 </div>
             </div>
 
-            <!-- 4. ADD LIVE CLASS TAB -->
+            <!-- 4. ADD LIVE CLASS TAB (Free/Paid එකතු කරලා) -->
             <div id="adminAddLive" class="content-section">
                 <h3>Add Live Class</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="liveGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Type:</label>
+                        <select id="liveType">
+                            <option value="free_live">🟢 Free Live Class</option>
+                            <option value="paid_live">🔒 Paid Live Class</option>
+                        </select>
+                    </div>
                     <div class="input-group"><label>Title:</label><input type="text" id="liveTitle"></div>
                     <div class="input-group"><label>URL (Zoom / YouTube):</label><input type="text" id="liveUrl"></div>
                     <button class="btn-submit" onclick="addLive()">Add Live Class</button>
@@ -140,7 +131,6 @@
         let adminUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!adminUser || adminUser.role !== 'admin') window.location.href = '/admin';
 
-        // File Name පෙන්නන function
         document.getElementById('pdfFile').addEventListener('change', function() {
             document.getElementById('pdfFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : "";
         });
@@ -177,12 +167,8 @@
             formData.append('type', document.getElementById('pdfType').value);
             formData.append('title', document.getElementById('pdfTitle').value);
             if(fileInput.files[0]) formData.append('file', fileInput.files[0]);
-
             await fetch('/api/admin/content', { method: 'POST', body: formData });
-            alert('PDF Added!'); 
-            document.getElementById('pdfTitle').value=''; 
-            fileInput.value=''; 
-            document.getElementById('pdfFileName').innerText='';
+            alert('PDF Added!'); document.getElementById('pdfTitle').value=''; fileInput.value=''; document.getElementById('pdfFileName').innerText='';
         }
 
         async function addShortNote() {
@@ -192,18 +178,21 @@
             formData.append('type', document.getElementById('noteType').value);
             formData.append('title', document.getElementById('noteTitle').value);
             if(fileInput.files[0]) formData.append('file', fileInput.files[0]);
-
             await fetch('/api/admin/content', { method: 'POST', body: formData });
-            alert('Short Note Added!'); 
-            document.getElementById('noteTitle').value=''; 
-            fileInput.value=''; 
-            document.getElementById('noteFileName').innerText='';
+            alert('Short Note Added!'); document.getElementById('noteTitle').value=''; fileInput.value=''; document.getElementById('noteFileName').innerText='';
         }
 
+        // Live Class (Free/Paid)
         async function addLive() {
-            const data = { grade: document.getElementById('liveGrade').value, type: 'live', title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value };
+            const data = { 
+                grade: document.getElementById('liveGrade').value, 
+                type: document.getElementById('liveType').value, 
+                title: document.getElementById('liveTitle').value, 
+                url: document.getElementById('liveUrl').value 
+            };
             await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
+            alert('Live Class Added!'); 
+            document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
         }
 
         async function addTimetable() {
@@ -224,27 +213,13 @@
             div.innerHTML = '';
             if(marks.length === 0) { div.innerHTML = '<p>තවම ලකුණු නැත.</p>'; return; }
             marks.forEach(m => {
-                div.innerHTML += `
-                    <div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:15px;">
-                        <div style="display:flex; justify-content:space-between; width:100%;">
-                            <strong>${m.name} (${m.studentId})</strong>
-                            <span style="color:#10b981; font-weight:bold;">${m.score}/${m.total} (${m.percentage}%)</span>
-                        </div>
-                        <p style="font-size:0.85em; color:#94a3b8; margin-top:5px;">Grade ${m.grade} | ${new Date(m.createdAt).toLocaleString()}</p>
-                        ${m.wrongQuestions.length > 0 ? `<div style="margin-top:10px; font-size:0.85em; color:#ef4444;"><strong>Wrong Questions:</strong><br>${m.wrongQuestions.map(w => `Q: ${w.question}<br>Selected: ${w.selected} | Correct: ${w.correct}`).join('<br><br>')}</div>` : '<p style="color:#10b981; margin-top:5px;">All Correct!</p>'}
-                    </div>
-                `;
+                div.innerHTML += `<div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:15px;"><div style="display:flex; justify-content:space-between; width:100%;"><strong>${m.name} (${m.studentId})</strong><span style="color:#10b981; font-weight:bold;">${m.score}/${m.total} (${m.percentage}%)</span></div><p style="font-size:0.85em; color:#94a3b8; margin-top:5px;">Grade ${m.grade} | ${new Date(m.createdAt).toLocaleString()}</p>${m.wrongQuestions.length > 0 ? `<div style="margin-top:10px; font-size:0.85em; color:#ef4444;"><strong>Wrong Questions:</strong><br>${m.wrongQuestions.map(w => `Q: ${w.question}<br>Selected: ${w.selected} | Correct: ${w.correct}`).join('<br><br>')}</div>` : '<p style="color:#10b981; margin-top:5px;">All Correct!</p>'}</div>`;
             });
         }
 
         loadStudents(); loadAllMarks();
 
-        function switchTab(id, btn) { 
-            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); 
-            document.getElementById(id).classList.add('active'); 
-            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); 
-            btn.classList.add('active'); 
-        }
+        function switchTab(id, btn) { document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
 </body>
