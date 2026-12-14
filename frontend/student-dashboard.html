@@ -56,16 +56,19 @@
             const contents = await getContent(currentUser.grade);
             let pdfGrid = document.getElementById('pdfGrid');
             let liveGrid = document.getElementById('liveGrid');
-            
+            pdfGrid.innerHTML = '';
+            liveGrid.innerHTML = '';
+
             contents.forEach(c => {
                 if(c.type === 'free_pdf' || c.type === 'paid_pdf') {
-                    const isLocked = c.type === 'paid_pdf' && !currentUser.isApproved;
+                    const isPaid = c.type === 'paid_pdf';
+                    const isLocked = isPaid && !currentUser.isApproved;
                     pdfGrid.innerHTML += `
-                        <div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${c.type === 'paid_pdf' ? '#dc3545' : '#17a2b8'}">
-                            <h4>📄 ${c.title} ${isLocked ? '🔒' : ''}</h4>
-                            <p>${c.type === 'paid_pdf' ? 'Premium' : 'Free'} PDF</p>
+                        <div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${isPaid ? '#dc3545' : '#17a2b8'}">
+                            <h4>📄 ${c.title} ${isPaid ? '<span style="background:#dc3545; color:white; padding:2px 8px; border-radius:10px; font-size:0.7em;">Premium</span>' : '<span style="background:#28a745; color:white; padding:2px 8px; border-radius:10px; font-size:0.7em;">Free</span>'} ${isLocked ? '🔒' : ''}</h4>
+                            <p>${isPaid ? 'Premium' : 'Free'} PDF / Short Note</p>
                             <button class="btn" ${isLocked ? 'disabled' : `onclick="window.open('${c.url}', '_blank')"`}>
-                                ${isLocked ? 'Locked' : 'View PDF'}
+                                ${isLocked ? 'Locked' : 'View / Download'}
                             </button>
                         </div>`;
                 }
@@ -81,6 +84,8 @@
                         </div>`;
                 }
             });
+            if(pdfGrid.innerHTML === '') pdfGrid.innerHTML = '<p style="color:#999;">තවම PDF / Notes එකතු කර නැත.</p>';
+            if(liveGrid.innerHTML === '') liveGrid.innerHTML = '<p style="color:#999;">තවම Live Classes එකතු කර නැත.</p>';
         }
         loadContent();
 
