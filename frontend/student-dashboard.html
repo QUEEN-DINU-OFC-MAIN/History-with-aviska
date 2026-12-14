@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav>
+        <h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1>
+        <div class="nav-links"><button onclick="logout()" style="background:#dc3545;">Logout</button></div>
+    </nav>
+    <div class="dashboard-layout">
+        <div class="sidebar">
+            <h3>Menu</h3>
+            <button class="active" onclick="switchTab('homeTab', this)">🏠 Dashboard</button>
+            <button onclick="switchTab('pdfTab', this)">📄 PDF / Notes</button>
+            <button onclick="switchTab('liveClassTab', this)">📹 Live Class</button>
+        </div>
+        <div class="main-content">
+            <div class="top-bar">
+                <h2>Welcome, <span id="studentNameDisplay"></span>!</h2>
+                <p>ID: <strong id="studentIdDisplay" style="color:#dc3545;"></strong></p>
+            </div>
+            <div id="notificationBar" class="notification-bar" style="display:none;">
+                <span>⚠️ ඔබගේ ගෙවීම් තහවුරු කර නැත. Premium Classes සඳහා Admin අමතන්න.</span>
+            </div>
+
+            <div id="homeTab" class="content-section active">
+                <h3>Dashboard Summary</h3>
+                <p>ඔබගේ Grade එකට අදාල පන්ති මෙතනින් බලන්න.</p>
+            </div>
+
+            <div id="pdfTab" class="content-section">
+                <h3>PDF & Short Notes</h3>
+                <div class="dashboard-grid" id="pdfGrid" style="margin-top:20px;"></div>
+            </div>
+
+            <div id="liveClassTab" class="content-section">
+                <h3>Live Class Links</h3>
+                <div class="dashboard-grid" id="liveGrid" style="margin-top:20px;"></div>
+            </div>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        let currentUser = JSON.parse(localStorage.getItem('loggedInUser'));
+        if(!currentUser || currentUser.role === 'admin') window.location.href = 'login.html';
+
+        document.getElementById('studentNameDisplay').innerText = currentUser.name;
+        document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
+        if(!currentUser.isApproved) document.getElementById('notificationBar').style.display = 'flex';
+
+        async function loadContent() {
+            const contents = await getContent(currentUser.grade);
+            let pdfGrid = document.getElementById('pdfGrid');
+            let liveGrid = document.getElementById('liveGrid');
+            
+            contents.forEach(c => {
+                if(c.type === 'free_pdf' || c.type === 'paid_pdf') {
+                    const isLocked = c.type === 'paid_pdf' && !currentUser.isApproved;
+                    pdfGrid.innerHTML += `
+                        <div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${c.type === 'paid_pdf' ? '#dc3545' : '#17a2b8'}">
+                            <h4>📄 ${c.title} ${isLocked ? '🔒' : ''}</h4>
+                            <p>${c.type === 'paid_pdf' ? 'Premium' : 'Free'} PDF</p>
+                            <button class="btn" ${isLocked ? 'disabled' : `onclick="window.open('${c.url}', '_blank')"`}>
+                                ${isLocked ? 'Locked' : 'View PDF'}
+                            </button>
+                        </div>`;
+                }
+                if(c.type === 'live') {
+                    const isLocked = !currentUser.isApproved;
+                    liveGrid.innerHTML += `
+                        <div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: #007bff;">
+                            <h4>📹 ${c.title} ${isLocked ? '🔒' : ''}</h4>
+                            <p>Live Class</p>
+                            <button class="btn" ${isLocked ? 'disabled' : `onclick="window.open('${c.url}', '_blank')"`}>
+                                ${isLocked ? 'Locked' : 'Join Class'}
+                            </button>
+                        </div>`;
+                }
+            });
+        }
+        loadContent();
+
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+        function logout() {
+            localStorage.removeItem('loggedInUser');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
