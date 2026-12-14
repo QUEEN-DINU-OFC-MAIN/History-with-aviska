@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <nav><h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1></nav>
+    <nav><h1 onclick="window.location.href='/'">📚 History with Avishka</h1></nav>
     <div class="auth-container">
         <div class="form-box">
             <h3>Admin Login</h3>
@@ -27,7 +27,7 @@
             const response = await loginUser(data);
             if(response.user) {
                 localStorage.setItem('loggedInUser', JSON.stringify(response.user));
-                window.location.href = 'admin-dashboard.html';
+                window.location.href = '/admin-dashboard';
             } else {
                 document.getElementById('adminMsg').innerText = response.message;
             }
