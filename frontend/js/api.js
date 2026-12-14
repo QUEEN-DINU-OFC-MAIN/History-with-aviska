@@ -6,6 +6,9 @@ const getTimetable = async (grade) => (await fetch(`${API_URL}/timetable/${grade
 const getMCQ = async (grade) => (await fetch(`${API_URL}/mcq/${grade}`)).json();
 const getChat = async (grade) => (await fetch(`${API_URL}/chat/${grade}`)).json();
 const sendChat = async (data) => (await fetch(`${API_URL}/chat`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
+const saveMarks = async (data) => (await fetch(`${API_URL}/marks`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
+const getMarks = async (studentId) => (await fetch(`${API_URL}/marks/${studentId}`)).json();
+const getAllMarks = async () => (await fetch(`${API_URL}/admin/marks`)).json();
 
 function showLoading() {
     const loader = document.createElement('div');
