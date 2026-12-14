@@ -5,24 +5,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>History with Avishka - Home</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        body.home-page { background: #0a0e17; color: #fff; }
+        .home-nav { background: #0a0e17; border-bottom: 1px solid #1e293b; }
+        .home-nav .nav-links a.login-btn-red { background: #dc2626; border-color: #dc2626; color: white; padding: 10px 25px; border-radius: 8px; font-weight: bold; text-decoration: none; }
+        .hero-dark { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 60px 20px; background: linear-gradient(135deg, #0a0e17 0%, #111827 100%); color: white; min-height: 80vh; }
+        .hero-dark .hero-text h2 { color: #3b82f6; }
+        .hero-dark .hero-text p { color: #cbd5e1; }
+        .hero-dark .btn-blue { background: #2563eb; color: white; padding: 15px 35px; border-radius: 30px; text-decoration: none; font-weight: bold; display: inline-block; }
+    </style>
 </head>
-<body>
-    <nav>
+<body class="home-page">
+    <nav class="home-nav">
         <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
-        <div class="nav-links">
-            <a href="/register">Register</a>
-            <a href="/login">Login</a>
+        <div class="nav-links" style="display:flex; align-items:center;">
+            <select id="langSelect" onchange="changeLanguage(this.value)" style="padding:8px; border-radius:5px; border:none; background:#1e293b; color:white; margin-right:10px;">
+                <option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option>
+            </select>
+            <a href="/login" class="login-btn-red" data-translate="login">Login</a>
         </div>
     </nav>
-    <div class="hero">
+    <div class="hero-dark">
         <div class="hero-text">
-            <h2>ඉතිහාසය යනු අතීතය පමණක් නොව, අනාගතය ගොඩනඟන දැනුමයි!</h2>
-            <p>Grade 9, 10, 11 සඳහා සම්පූර්ණ Online History Classes. ඉතිහාසය විෂයය සරලව, පැහැදිලිව සහ ක්‍රමානුකූලව ඉගෙන ගන්න.</p>
-            <a href="/register" class="btn-submit" style="text-decoration:none; display:inline-block; width:auto; padding:15px 30px; border-radius:30px;">දැන්ම Register වන්න</a>
+            <h2 data-translate="heroTitle">ඉතිහාසය යනු අතීතය පමණක් නොව, අනාගතය ගොඩනඟන දැනුමයි!</h2>
+            <p data-translate="heroDesc">Grade 9, 10, 11 සඳහා සම්පූර්ණ Online History Classes.</p>
+            <a href="/register" class="btn-blue" data-translate="registerNow">දැන්ම Register වන්න</a>
         </div>
-        <div class="hero-img">
-            <img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Avishka Sathsara">
-        </div>
+        <div class="hero-img"><img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Avishka Sathsara" style="border: 4px solid #2563eb; border-radius:20px; max-width:400px;"></div>
     </div>
+    <script src="js/api.js"></script>
+    <script src="js/translate.js"></script>
 </body>
 </html>
