@@ -5,100 +5,184 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Dashboard</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        body.dark-dash { background: #0a0e17; color: #fff; }
+        .dark-dash nav { background: #111827; border-bottom: 1px solid #1e293b; }
+        .dark-dash .dashboard-layout { display: block; padding-bottom: 80px; }
+        .welcome-banner { background: linear-gradient(135deg, #111827 0%, #1e293b 100%); padding: 25px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #1e293b; }
+        .welcome-banner p { color: #94a3b8; font-size: 0.9em; }
+        .welcome-banner h2 { font-size: 1.6em; margin-top: 5px; color: #fff; }
+        .welcome-banner h2 span { color: #3b82f6; }
+        .stat-cards { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: #111827; padding: 20px; border-radius: 15px; display: flex; align-items: center; gap: 15px; border: 1px solid #1e293b; }
+        .stat-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5em; }
+        .icon-green { background: rgba(16, 185, 129, 0.1); color: #10b981; }
+        .icon-blue { background: rgba(59, 130, 246, 0.1); color: #3b82f6; }
+        .icon-yellow { background: rgba(245, 158, 11, 0.1); color: #f59e0b; }
+        .stat-info h3 { font-size: 1.5em; color: #fff; }
+        .stat-info p { color: #94a3b8; font-size: 0.85em; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        .dark-dash .card { background: #111827; border: 1px solid #1e293b; border-left: 5px solid #3b82f6; color: #fff; }
+        .dark-dash .card p { color: #94a3b8; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
+        .bottom-nav button { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; font-size: 0.75em; gap: 5px; cursor: pointer; transition: 0.3s; width: 16%; }
+        .bottom-nav button span.icon { font-size: 1.4em; }
+        .bottom-nav button.active { color: #3b82f6; font-weight: bold; }
+        .chat-box { background: #111827; border: 1px solid #1e293b; border-radius: 10px; height: 350px; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg-bubble { background: #1e293b; padding: 10px 15px; border-radius: 10px; max-width: 80%; align-self: flex-start; color: #fff; }
+        .msg-bubble.my-msg { background: #2563eb; align-self: flex-end; }
+        .chat-input { display: flex; padding: 10px; background: #1e293b; border-radius: 0 0 10px 10px; }
+        .chat-input input { flex: 1; padding: 10px; border: none; border-radius: 20px; margin-right: 10px; background: #0a0e17; color: #fff; }
+        .chat-input button { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+    </style>
 </head>
-<body>
+<body class="dark-dash">
     <nav>
         <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
-        <div class="nav-links"><button onclick="logout()" style="background:#dc3545;">Logout</button></div>
+        <div class="nav-links"><button onclick="logout()" style="background:#dc2626; border-color:#dc2626;">Logout</button></div>
     </nav>
     <div class="dashboard-layout">
-        <div class="sidebar">
-            <h3>Menu</h3>
-            <button class="active" onclick="switchTab('homeTab', this)">🏠 Dashboard</button>
-            <button onclick="switchTab('pdfTab', this)">📄 PDF / Notes</button>
-            <button onclick="switchTab('liveClassTab', this)">📹 Live Class</button>
-        </div>
         <div class="main-content">
-            <div class="top-bar">
-                <h2>Welcome, <span id="studentNameDisplay"></span>!</h2>
-                <p>ID: <strong id="studentIdDisplay" style="color:#dc3545;"></strong></p>
+            <div class="welcome-banner">
+                <p id="currentDate">Today</p>
+                <h2>Good evening, <span id="studentNameDisplay"></span>! 👋</h2>
+                <p style="margin-top:5px; color:#f59e0b;">Student ID: <strong id="studentIdDisplay"></strong></p>
             </div>
-            <div id="notificationBar" class="notification-bar" style="display:none;">
+            <div id="notificationBar" class="notification-bar" style="display:none; background:#451a03; color:#fcd34d; border-left-color:#f59e0b;">
                 <span>⚠️ ඔබගේ ගෙවීම් තහවුරු කර නැත. Premium Classes සඳහා Admin අමතන්න.</span>
             </div>
 
             <div id="homeTab" class="content-section active">
-                <h3>Dashboard Summary</h3>
-                <p>ඔබගේ Grade එකට අදාල පන්ති මෙතනින් බලන්න.</p>
+                <div class="stat-cards">
+                    <div class="stat-card"><div class="stat-icon icon-green">🎓</div><div class="stat-info"><h3>3</h3><p data-translate="enrolledClasses">Enrolled classes</p></div></div>
+                    <div class="stat-card"><div class="stat-icon icon-blue">✅</div><div class="stat-info"><h3>0/39</h3><p data-translate="videosWatched">Videos watched</p></div></div>
+                    <div class="stat-card"><div class="stat-icon icon-yellow">📄</div><div class="stat-info"><h3 id="pendingCount">0</h3><p data-translate="pendingPayments">Pending payments</p></div></div>
+                </div>
             </div>
 
-            <div id="pdfTab" class="content-section">
-                <h3>PDF & Short Notes</h3>
-                <div class="dashboard-grid" id="pdfGrid" style="margin-top:20px;"></div>
+            <div id="pdfTab" class="content-section"><h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF & Short Notes</h3><div class="dashboard-grid" id="pdfGrid"></div></div>
+            <div id="liveClassTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3><div class="dashboard-grid" id="liveGrid"></div></div>
+            <div id="timetableTab" class="content-section"><h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3><div id="timetableList"></div></div>
+            
+            <div id="mcqTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#ef4444;">📝 Weekly MCQ</h3>
+                <div id="mcqList"></div>
             </div>
 
-            <div id="liveClassTab" class="content-section">
-                <h3>Live Class Links</h3>
-                <div class="dashboard-grid" id="liveGrid" style="margin-top:20px;"></div>
+            <div id="chatTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#3b82f6;">💬 Grade Chat</h3>
+                <div class="chat-box">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input"><input type="text" id="chatInput" placeholder="Type message..."><button onclick="sendChatMessage()">Send</button></div>
+                </div>
+            </div>
+
+            <div id="profileTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#f59e0b;">👤 My Profile</h3>
+                <div class="stat-card" style="flex-direction:column; align-items:flex-start; gap:10px;">
+                    <p style="color:#94a3b8;">Name: <strong id="profileName" style="color:#fff;"></strong></p>
+                    <p style="color:#94a3b8;">Grade: <strong id="profileGrade" style="color:#fff;"></strong></p>
+                    <p style="color:#94a3b8;">Contact: <strong id="profileContact" style="color:#fff;"></strong></p>
+                </div>
             </div>
         </div>
     </div>
+
+    <div class="bottom-nav">
+        <button class="active" onclick="switchTab('homeTab', this)"><span class="icon">🏠</span>Home</button>
+        <button onclick="switchTab('pdfTab', this)"><span class="icon">📚</span>Classes</button>
+        <button onclick="switchTab('timetableTab', this)"><span class="icon">🗓️</span>Time</button>
+        <button onclick="switchTab('mcqTab', this)"><span class="icon">📝</span>MCQ</button>
+        <button onclick="switchTab('chatTab', this)"><span class="icon">💬</span>Chat</button>
+        <button onclick="switchTab('profileTab', this)"><span class="icon">👤</span>Profile</button>
+    </div>
+
     <script src="js/api.js"></script>
+    <script src="js/translate.js"></script>
     <script>
         let currentUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!currentUser || currentUser.role === 'admin') window.location.href = '/login';
-
         document.getElementById('studentNameDisplay').innerText = currentUser.name;
         document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
-        if(!currentUser.isApproved) document.getElementById('notificationBar').style.display = 'flex';
+        document.getElementById('profileName').innerText = currentUser.name;
+        document.getElementById('profileGrade').innerText = "Grade " + currentUser.grade;
+        document.getElementById('profileContact').innerText = currentUser.contact;
+        if(!currentUser.isApproved) { document.getElementById('notificationBar').style.display = 'flex'; document.getElementById('pendingCount').innerText = "1"; }
 
         async function loadContent() {
             const contents = await getContent(currentUser.grade);
-            let pdfGrid = document.getElementById('pdfGrid');
-            let liveGrid = document.getElementById('liveGrid');
-            pdfGrid.innerHTML = '';
-            liveGrid.innerHTML = '';
-
+            let pdfGrid = document.getElementById('pdfGrid'), liveGrid = document.getElementById('liveGrid');
+            pdfGrid.innerHTML = ''; liveGrid.innerHTML = '';
             contents.forEach(c => {
                 if(c.type === 'free_pdf' || c.type === 'paid_pdf') {
-                    const isPaid = c.type === 'paid_pdf';
-                    const isLocked = isPaid && !currentUser.isApproved;
-                    pdfGrid.innerHTML += `
-                        <div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${isPaid ? '#dc3545' : '#17a2b8'}">
-                            <h4>📄 ${c.title} ${isPaid ? '<span style="background:#dc3545; color:white; padding:2px 8px; border-radius:10px; font-size:0.7em;">Premium</span>' : '<span style="background:#28a745; color:white; padding:2px 8px; border-radius:10px; font-size:0.7em;">Free</span>'} ${isLocked ? '🔒' : ''}</h4>
-                            <p>${isPaid ? 'Premium' : 'Free'} PDF / Short Note</p>
-                            <button class="btn" ${isLocked ? 'disabled' : `onclick="window.open('${c.url}', '_blank')"`}>
-                                ${isLocked ? 'Locked' : 'View / Download'}
-                            </button>
-                        </div>`;
+                    const isPaid = c.type === 'paid_pdf', isLocked = isPaid && !currentUser.isApproved;
+                    pdfGrid.innerHTML += `<div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${isPaid ? '#dc2626' : '#2563eb'}"><h4>📄 ${c.title} ${isPaid ? '<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>' : '<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} PDF / Short Note</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'};">${isLocked?'Locked':'View / Download'}</button></div>`;
                 }
                 if(c.type === 'live') {
                     const isLocked = !currentUser.isApproved;
-                    liveGrid.innerHTML += `
-                        <div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: #007bff;">
-                            <h4>📹 ${c.title} ${isLocked ? '🔒' : ''}</h4>
-                            <p>Live Class</p>
-                            <button class="btn" ${isLocked ? 'disabled' : `onclick="window.open('${c.url}', '_blank')"`}>
-                                ${isLocked ? 'Locked' : 'Join Class'}
-                            </button>
-                        </div>`;
+                    liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#10b981;"><h4>📹 ${c.title} ${isLocked?'🔒':''}</h4><p>Live Class</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'Join Class'}</button></div>`;
                 }
             });
-            if(pdfGrid.innerHTML === '') pdfGrid.innerHTML = '<p style="color:#999;">තවම PDF / Notes එකතු කර නැත.</p>';
-            if(liveGrid.innerHTML === '') liveGrid.innerHTML = '<p style="color:#999;">තවම Live Classes එකතු කර නැත.</p>';
+            if(pdfGrid.innerHTML==='') pdfGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම PDF / Notes එකතු කර නැත.</p>';
+            if(liveGrid.innerHTML==='') liveGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Live Classes එකතු කර නැත.</p>';
         }
-        loadContent();
+
+        async function loadTimetable() {
+            const list = await getTimetable(currentUser.grade);
+            const div = document.getElementById('timetableList');
+            div.innerHTML = '';
+            list.forEach(t => {
+                div.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div><strong>${t.day}</strong> - ${t.time}</div><div style="color:#3b82f6;">${t.subject}</div></div>`;
+            });
+            if(list.length===0) div.innerHTML = '<p style="color:#64748b;">තවම Timetable එකතු කර නැත.</p>';
+        }
+
+        async function loadMCQ() {
+            const list = await getMCQ(currentUser.grade);
+            const div = document.getElementById('mcqList');
+            div.innerHTML = '';
+            list.forEach((m, idx) => {
+                div.innerHTML += `
+                    <div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:15px;">
+                        <p style="font-weight:bold; color:#fff;">${idx+1}. ${m.question}</p>
+                        ${m.options.map(opt => `<label style="color:#94a3b8; margin-top:5px;"><input type="radio" name="q${idx}" value="${opt}"> ${opt}</label>`).join('')}
+                    </div>
+                `;
+            });
+            if(list.length===0) div.innerHTML = '<p style="color:#64748b;">තවම MCQ එකතු කර නැත.</p>';
+        }
+
+        async function loadChat() {
+            const msgs = await getChat(currentUser.grade);
+            const div = document.getElementById('chatMessages');
+            div.innerHTML = '';
+            msgs.forEach(m => {
+                const isMe = m.sender === currentUser.name;
+                div.innerHTML += `<div class="msg-bubble ${isMe ? 'my-msg' : ''}"><strong>${m.sender}:</strong> ${m.message}</div>`;
+            });
+            div.scrollTop = div.scrollHeight;
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const msg = input.value.trim();
+            if(!msg) return;
+            await sendChat({ grade: currentUser.grade, sender: currentUser.name, message: msg });
+            input.value = '';
+            loadChat();
+        }
+
+        loadContent(); loadTimetable(); loadMCQ(); loadChat();
 
         function switchTab(tabId, btn) {
             document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
-            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
         }
-        function logout() {
-            localStorage.removeItem('loggedInUser');
-            window.location.href = '/';
-        }
+        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
 </body>
 </html>
