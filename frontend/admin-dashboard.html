@@ -47,7 +47,7 @@
         if(!adminUser || adminUser.role !== 'admin') window.location.href = 'admin-login.html';
 
         async function loadStudents() {
-            const res = await fetch('http://localhost:5000/api/admin/students');
+            const res = await fetch('/api/admin/students');
             const students = await res.json();
             const tbody = document.getElementById('adminStudentTable');
             tbody.innerHTML = '';
@@ -61,7 +61,7 @@
             });
         }
         async function approve(id) {
-            await fetch(`http://localhost:5000/api/admin/approve/${id}`, { method: 'PUT' });
+            await fetch(`/api/admin/approve/${id}`, { method: 'PUT' });
             loadStudents();
         }
         async function addContent() {
@@ -71,7 +71,7 @@
                 title: document.getElementById('adminClassTitle').value,
                 url: document.getElementById('adminClassUrl').value
             };
-            await fetch('http://localhost:5000/api/admin/content', {
+            await fetch('/api/admin/content', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
             });
             alert('Content Added!');
