@@ -16,7 +16,7 @@ mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register (Phone Number 10 digits check)
+// 1. Register (Phone Number 10 digits check + Auto Login data)
 app.post('/api/register', async (req, res) => {
     try {
         const { name, grade, school, contact, password } = req.body;
@@ -87,10 +87,22 @@ app.get('/api/content/:grade', async (req, res) => {
     res.json(contents);
 });
 
-// Frontend Serve කරන්න
-app.use(express.static(path.join(__dirname, '../frontend')));
+// ===== Frontend Routes (වෙනම .html නැතුව) =====
+const frontendPath = path.join(__dirname, '../frontend');
+
+app.get('/', (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
+app.get('/register', (req, res) => res.sendFile(path.join(frontendPath, 'register.html')));
+app.get('/login', (req, res) => res.sendFile(path.join(frontendPath, 'login.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(frontendPath, 'admin-login.html')));
+app.get('/admin-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'admin-dashboard.html')));
+app.get('/student-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'student-dashboard.html')));
+
+// CSS, JS වගේ ෆයිල්ස් සර්ව් කරන්න
+app.use(express.static(frontendPath));
+
+// අනිත් ඕනෑම route එකකට index.html එක යවන්න
 app.get('*', (req, res) => {
-    res.sendFile(path.join(__dirname, '../frontend/index.html'));
+    res.sendFile(path.join(frontendPath, 'index.html'));
 });
 
 const PORT = process.env.PORT || 5000;
