@@ -8,11 +8,64 @@
     <style>
         body.home-page { background: #0a0e17; color: #fff; }
         .home-nav { background: #0a0e17; border-bottom: 1px solid #1e293b; }
-        .home-nav .nav-links a.login-btn-red { background: #dc2626; border-color: #dc2626; color: white; padding: 10px 25px; border-radius: 8px; font-weight: bold; text-decoration: none; }
-        .hero-dark { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 60px 20px; background: linear-gradient(135deg, #0a0e17 0%, #111827 100%); color: white; min-height: 80vh; }
+        .home-nav .nav-links a.login-btn-red { background: #dc2626; border-color: #dc2626; color: white; padding: 10px 25px; border-radius: 8px; font-weight: bold; text-decoration: none; transition: 0.3s; }
+        .home-nav .nav-links a.login-btn-red:hover { background: #b91c1c; }
+        
+        .hero-dark { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 60px 20px; background: linear-gradient(135deg, #0a0e17 0%, #111827 100%); color: white; min-height: 75vh; }
         .hero-dark .hero-text h2 { color: #3b82f6; }
         .hero-dark .hero-text p { color: #cbd5e1; }
-        .hero-dark .btn-blue { background: #2563eb; color: white; padding: 15px 35px; border-radius: 30px; text-decoration: none; font-weight: bold; display: inline-block; }
+        .hero-dark .btn-blue { background: #2563eb; color: white; padding: 15px 35px; border-radius: 30px; text-decoration: none; font-weight: bold; display: inline-block; transition: 0.3s; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4); }
+        .hero-dark .btn-blue:hover { background: #1d4ed8; transform: translateY(-3px); }
+
+        /* Contact Section Styles */
+        .contact-section {
+            background: #0f172a;
+            padding: 40px 20px;
+            text-align: center;
+            border-top: 1px solid #1e293b;
+        }
+        .contact-section h3 {
+            color: #3b82f6;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+        .contact-section p {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            font-size: 0.95em;
+        }
+        .contact-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .contact-btn {
+            padding: 12px 25px;
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+            font-size: 0.95em;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .contact-btn:hover { transform: translateY(-3px); opacity: 0.9; }
+        .wa { background: #25D366; color: #fff; }
+        .yt { background: #FF0000; color: #fff; }
+        .ig { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); color: #fff; }
+        .tt { background: #000; color: #fff; border: 1px solid #333; }
+        
+        .footer-text {
+            margin-top: 30px;
+            color: #64748b;
+            font-size: 0.8em;
+        }
     </style>
 </head>
 <body class="home-page">
@@ -20,19 +73,38 @@
         <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
         <div class="nav-links" style="display:flex; align-items:center;">
             <select id="langSelect" onchange="changeLanguage(this.value)" style="padding:8px; border-radius:5px; border:none; background:#1e293b; color:white; margin-right:10px;">
-                <option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option>
+                <option value="en">English</option>
+                <option value="si">සිංහල</option>
+                <option value="ta">தமிழ்</option>
             </select>
             <a href="/login" class="login-btn-red" data-translate="login">Login</a>
         </div>
     </nav>
+
     <div class="hero-dark">
         <div class="hero-text">
             <h2 data-translate="heroTitle">ඉතිහාසය යනු අතීතය පමණක් නොව, අනාගතය ගොඩනඟන දැනුමයි!</h2>
             <p data-translate="heroDesc">Grade 9, 10, 11 සඳහා සම්පූර්ණ Online History Classes.</p>
             <a href="/register" class="btn-blue" data-translate="registerNow">දැන්ම Register වන්න</a>
         </div>
-        <div class="hero-img"><img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Avishka Sathsara" style="border: 4px solid #2563eb; border-radius:20px; max-width:400px;"></div>
+        <div class="hero-img">
+            <img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Avishka Sathsara" style="border: 4px solid #2563eb; border-radius:20px; max-width:400px;">
+        </div>
     </div>
+
+    <!-- Contact / Social Media Links Section -->
+    <div class="contact-section">
+        <h3>අප හා සම්බන්ධ වන්න</h3>
+        <p>පන්ති විස්තර සහ ගෙවීම් සම්බන්ධව අප හා සම්බන්ධ වන්න.</p>
+        <div class="contact-grid">
+            <a href="https://wa.me/94770021519" target="_blank" class="contact-btn wa">💬 WhatsApp - Avishka Sathsara</a>
+            <a href="https://youtube.com/@avishkasathasara-b5o?si=Xz-Lqck5ZNuLEVHy" target="_blank" class="contact-btn yt">▶️ YouTube Channel</a>
+            <a href="https://www.instagram.com/sathasaraa?avpt=MW9yOGxjeTl0dTltZA==" target="_blank" class="contact-btn ig">📸 Instagram</a>
+            <a href="https://vm.tiktok.com/ZS954aVBBF8AK-8bBjm/" target="_blank" class="contact-btn tt">🎵 TikTok</a>
+        </div>
+        <p class="footer-text">© 2026 History with Avishka. All Rights Reserved.</p>
+    </div>
+
     <script src="js/api.js"></script>
     <script src="js/translate.js"></script>
 </body>
