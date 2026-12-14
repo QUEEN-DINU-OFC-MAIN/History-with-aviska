@@ -9,6 +9,7 @@ const sendChat = async (data) => (await fetch(`${API_URL}/chat`, { method: 'POST
 const saveMarks = async (data) => (await fetch(`${API_URL}/marks`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
 const getMarks = async (studentId) => (await fetch(`${API_URL}/marks/${studentId}`)).json();
 const getAllMarks = async () => (await fetch(`${API_URL}/admin/marks`)).json();
+const updateProfile = async (id, data) => (await fetch(`${API_URL}/student/profile/${id}`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
 
 function showLoading() {
     const loader = document.createElement('div');
