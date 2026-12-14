@@ -26,7 +26,7 @@
         .dark-dash .card { background: #111827; border: 1px solid #1e293b; border-left: 5px solid #3b82f6; color: #fff; }
         .dark-dash .card p { color: #94a3b8; }
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
-        .bottom-nav button { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; font-size: 0.75em; gap: 5px; cursor: pointer; transition: 0.3s; width: 16%; }
+        .bottom-nav button { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; font-size: 0.7em; gap: 5px; cursor: pointer; transition: 0.3s; width: 16%; }
         .bottom-nav button span.icon { font-size: 1.4em; }
         .bottom-nav button.active { color: #3b82f6; font-weight: bold; }
         .chat-box { background: #111827; border: 1px solid #1e293b; border-radius: 10px; height: 350px; display: flex; flex-direction: column; }
@@ -54,6 +54,7 @@
                 <span>⚠️ ඔබගේ ගෙවීම් තහවුරු කර නැත. Premium Classes සඳහා Admin අමතන්න.</span>
             </div>
 
+            <!-- HOME TAB -->
             <div id="homeTab" class="content-section active">
                 <div class="stat-cards">
                     <div class="stat-card"><div class="stat-icon icon-green">🎓</div><div class="stat-info"><h3>3</h3><p data-translate="enrolledClasses">Enrolled classes</p></div></div>
@@ -62,15 +63,37 @@
                 </div>
             </div>
 
-            <div id="pdfTab" class="content-section"><h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF & Short Notes</h3><div class="dashboard-grid" id="pdfGrid"></div></div>
-            <div id="liveClassTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3><div class="dashboard-grid" id="liveGrid"></div></div>
-            <div id="timetableTab" class="content-section"><h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3><div id="timetableList"></div></div>
-            
+            <!-- PDF TAB -->
+            <div id="pdfTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF Files</h3>
+                <div class="dashboard-grid" id="pdfGrid"></div>
+            </div>
+
+            <!-- SHORT NOTE TAB -->
+            <div id="shortNoteTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📝 Short Notes</h3>
+                <div class="dashboard-grid" id="shortNoteGrid"></div>
+            </div>
+
+            <!-- LIVE CLASS TAB -->
+            <div id="liveClassTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3>
+                <div class="dashboard-grid" id="liveGrid"></div>
+            </div>
+
+            <!-- TIMETABLE TAB -->
+            <div id="timetableTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3>
+                <div id="timetableList"></div>
+            </div>
+
+            <!-- MCQ TAB -->
             <div id="mcqTab" class="content-section">
                 <h3 style="margin-bottom:15px; color:#ef4444;">📝 Weekly MCQ</h3>
                 <div id="mcqList"></div>
             </div>
 
+            <!-- CHAT TAB -->
             <div id="chatTab" class="content-section">
                 <h3 style="margin-bottom:15px; color:#3b82f6;">💬 Grade Chat</h3>
                 <div class="chat-box">
@@ -79,6 +102,7 @@
                 </div>
             </div>
 
+            <!-- PROFILE TAB -->
             <div id="profileTab" class="content-section">
                 <h3 style="margin-bottom:15px; color:#f59e0b;">👤 My Profile</h3>
                 <div class="stat-card" style="flex-direction:column; align-items:flex-start; gap:10px;">
@@ -90,13 +114,14 @@
         </div>
     </div>
 
+    <!-- Bottom Navigation -->
     <div class="bottom-nav">
         <button class="active" onclick="switchTab('homeTab', this)"><span class="icon">🏠</span>Home</button>
-        <button onclick="switchTab('pdfTab', this)"><span class="icon">📚</span>Classes</button>
+        <button onclick="switchTab('pdfTab', this)"><span class="icon">📄</span>PDF</button>
+        <button onclick="switchTab('shortNoteTab', this)"><span class="icon">📝</span>Notes</button>
         <button onclick="switchTab('timetableTab', this)"><span class="icon">🗓️</span>Time</button>
         <button onclick="switchTab('mcqTab', this)"><span class="icon">📝</span>MCQ</button>
         <button onclick="switchTab('chatTab', this)"><span class="icon">💬</span>Chat</button>
-        <button onclick="switchTab('profileTab', this)"><span class="icon">👤</span>Profile</button>
     </div>
 
     <script src="js/api.js"></script>
@@ -104,28 +129,40 @@
     <script>
         let currentUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!currentUser || currentUser.role === 'admin') window.location.href = '/login';
+
         document.getElementById('studentNameDisplay').innerText = currentUser.name;
         document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
         document.getElementById('profileName').innerText = currentUser.name;
         document.getElementById('profileGrade').innerText = "Grade " + currentUser.grade;
         document.getElementById('profileContact').innerText = currentUser.contact;
-        if(!currentUser.isApproved) { document.getElementById('notificationBar').style.display = 'flex'; document.getElementById('pendingCount').innerText = "1"; }
+        if(!currentUser.isApproved) { 
+            document.getElementById('notificationBar').style.display = 'flex'; 
+            document.getElementById('pendingCount').innerText = "1"; 
+        }
 
         async function loadContent() {
             const contents = await getContent(currentUser.grade);
-            let pdfGrid = document.getElementById('pdfGrid'), liveGrid = document.getElementById('liveGrid');
-            pdfGrid.innerHTML = ''; liveGrid.innerHTML = '';
+            let pdfGrid = document.getElementById('pdfGrid');
+            let shortNoteGrid = document.getElementById('shortNoteGrid');
+            let liveGrid = document.getElementById('liveGrid');
+            pdfGrid.innerHTML = ''; shortNoteGrid.innerHTML = ''; liveGrid.innerHTML = '';
+            
             contents.forEach(c => {
                 if(c.type === 'free_pdf' || c.type === 'paid_pdf') {
                     const isPaid = c.type === 'paid_pdf', isLocked = isPaid && !currentUser.isApproved;
-                    pdfGrid.innerHTML += `<div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${isPaid ? '#dc2626' : '#2563eb'}"><h4>📄 ${c.title} ${isPaid ? '<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>' : '<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} PDF / Short Note</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'};">${isLocked?'Locked':'View / Download'}</button></div>`;
+                    pdfGrid.innerHTML += `<div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${isPaid ? '#dc2626' : '#2563eb'}"><h4>📄 ${c.title} ${isPaid ? '<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>' : '<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} PDF</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'};">${isLocked?'Locked':'View PDF'}</button></div>`;
+                }
+                if(c.type === 'free_note' || c.type === 'paid_note') {
+                    const isPaid = c.type === 'paid_note', isLocked = isPaid && !currentUser.isApproved;
+                    shortNoteGrid.innerHTML += `<div class="card ${isLocked ? 'locked' : ''}" style="border-left-color: ${isPaid ? '#dc2626' : '#10b981'}"><h4>📝 ${c.title} ${isPaid ? '<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>' : '<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} Short Note</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'View Note'}</button></div>`;
                 }
                 if(c.type === 'live') {
                     const isLocked = !currentUser.isApproved;
                     liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#10b981;"><h4>📹 ${c.title} ${isLocked?'🔒':''}</h4><p>Live Class</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'Join Class'}</button></div>`;
                 }
             });
-            if(pdfGrid.innerHTML==='') pdfGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම PDF / Notes එකතු කර නැත.</p>';
+            if(pdfGrid.innerHTML==='') pdfGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම PDF එකතු කර නැත.</p>';
+            if(shortNoteGrid.innerHTML==='') shortNoteGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Short Notes එකතු කර නැත.</p>';
             if(liveGrid.innerHTML==='') liveGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Live Classes එකතු කර නැත.</p>';
         }
 
@@ -133,9 +170,7 @@
             const list = await getTimetable(currentUser.grade);
             const div = document.getElementById('timetableList');
             div.innerHTML = '';
-            list.forEach(t => {
-                div.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div><strong>${t.day}</strong> - ${t.time}</div><div style="color:#3b82f6;">${t.subject}</div></div>`;
-            });
+            list.forEach(t => { div.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div><strong>${t.day}</strong> - ${t.time}</div><div style="color:#3b82f6;">${t.subject}</div></div>`; });
             if(list.length===0) div.innerHTML = '<p style="color:#64748b;">තවම Timetable එකතු කර නැත.</p>';
         }
 
@@ -143,25 +178,17 @@
             const list = await getMCQ(currentUser.grade);
             const div = document.getElementById('mcqList');
             div.innerHTML = '';
+            if(list.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම MCQ එකතු කර නැත.</p>'; return; }
             list.forEach((m, idx) => {
-                div.innerHTML += `
-                    <div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:15px;">
-                        <p style="font-weight:bold; color:#fff;">${idx+1}. ${m.question}</p>
-                        ${m.options.map(opt => `<label style="color:#94a3b8; margin-top:5px;"><input type="radio" name="q${idx}" value="${opt}"> ${opt}</label>`).join('')}
-                    </div>
-                `;
+                div.innerHTML += `<div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:15px;"><p style="font-weight:bold; color:#fff;">${idx+1}. ${m.question}</p>${m.options.map(opt => `<label style="color:#94a3b8; margin-top:5px;"><input type="radio" name="q${idx}" value="${opt.trim()}"> ${opt.trim()}</label>`).join('')}<p style="color:#10b981; font-size:0.85em; margin-top:8px;">Answer: ${m.answer}</p></div>`;
             });
-            if(list.length===0) div.innerHTML = '<p style="color:#64748b;">තවම MCQ එකතු කර නැත.</p>';
         }
 
         async function loadChat() {
             const msgs = await getChat(currentUser.grade);
             const div = document.getElementById('chatMessages');
             div.innerHTML = '';
-            msgs.forEach(m => {
-                const isMe = m.sender === currentUser.name;
-                div.innerHTML += `<div class="msg-bubble ${isMe ? 'my-msg' : ''}"><strong>${m.sender}:</strong> ${m.message}</div>`;
-            });
+            msgs.forEach(m => { const isMe = m.sender === currentUser.name; div.innerHTML += `<div class="msg-bubble ${isMe ? 'my-msg' : ''}"><strong>${m.sender}:</strong> ${m.message}</div>`; });
             div.scrollTop = div.scrollHeight;
         }
 
