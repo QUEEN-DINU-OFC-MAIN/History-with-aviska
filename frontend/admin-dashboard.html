@@ -12,6 +12,20 @@
         .file-upload-box input[type="file"] { display: none; }
         .file-upload-box label { cursor: pointer; color: #2563eb; font-weight: bold; display: block; }
         .table-responsive { overflow-x: auto; }
+        
+        /* Stats Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 20px; border-radius: 10px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-left: 4px solid #3b82f6; }
+        .stat-box h2 { color: #1e293b; font-size: 2em; }
+        .stat-box p { color: #64748b; font-size: 0.85em; }
+        
+        /* Storage Bar */
+        .storage-bar-bg { width: 100%; height: 20px; background: #e2e8f0; border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        .storage-bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #10b981); border-radius: 10px; transition: width 0.5s; }
+        
+        /* Content List */
+        .content-item { background: #f8fafc; padding: 12px; margin-bottom: 8px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #3b82f6; }
+        .content-item button { background: #dc2626; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -22,18 +36,39 @@
     <div class="dashboard-layout">
         <div class="sidebar">
             <h3>Admin Panel</h3>
-            <button class="active" onclick="switchTab('adminStudents', this)">👨‍🎓 Students</button>
-            <button onclick="switchTab('adminAddPDF', this)">📄 Add PDF</button>
-            <button onclick="switchTab('adminAddShortNote', this)">📝 Add Short Note</button>
-            <button onclick="switchTab('adminAddLive', this)">📹 Add Live Class</button>
+            <button class="active" onclick="switchTab('adminDashboard', this)">📊 Dashboard</button>
+            <button onclick="switchTab('adminStudents', this)">👨‍🎓 Students</button>
+            <button onclick="switchTab('adminAddPDF', this)">📄 PDF</button>
+            <button onclick="switchTab('adminAddShortNote', this)">📝 Short Note</button>
+            <button onclick="switchTab('adminAddLive', this)">📹 Live Class</button>
             <button onclick="switchTab('adminTimetable', this)">🗓️ Timetable</button>
-            <button onclick="switchTab('adminMCQ', this)">📝 Add MCQ</button>
-            <button onclick="switchTab('adminMarks', this)">📊 Student Marks</button>
+            <button onclick="switchTab('adminMCQ', this)">📝 MCQ</button>
+            <button onclick="switchTab('adminMarks', this)">📊 Marks</button>
         </div>
         <div class="main-content">
             
+            <!-- 0. DASHBOARD TAB (Stats + Storage) -->
+            <div id="adminDashboard" class="content-section active">
+                <h3>📊 Database Overview</h3>
+                <div class="stats-grid">
+                    <div class="stat-box"><h2 id="statUsers">0</h2><p>Students</p></div>
+                    <div class="stat-box"><h2 id="statContent">0</h2><p>Total Content</p></div>
+                    <div class="stat-box"><h2 id="statMCQ">0</h2><p>MCQs</p></div>
+                    <div class="stat-box"><h2 id="statMarks">0</h2><p>Marks</p></div>
+                </div>
+                
+                <div class="stat-box" style="text-align:left; margin-bottom:20px;">
+                    <h4 style="color:#1e293b;">💾 MongoDB Storage Usage</h4>
+                    <p style="font-size:1em; margin-top:5px; color:#2563eb;"><strong id="storageText">0 MB / 512 MB</strong></p>
+                    <div class="storage-bar-bg"><div class="storage-bar-fill" id="storageBar" style="width:0%;"></div></div>
+                </div>
+
+                <h3>📄 Delete Content (PDF, Notes, Live)</h3>
+                <div id="deleteContentList"></div>
+            </div>
+            
             <!-- 1. STUDENTS TAB -->
-            <div id="adminStudents" class="content-section active">
+            <div id="adminStudents" class="content-section">
                 <h3>Student Approvals</h3>
                 <div class="table-responsive">
                     <table class="admin-table">
@@ -75,17 +110,12 @@
                 </div>
             </div>
 
-            <!-- 4. ADD LIVE CLASS TAB (Free/Paid එකතු කරලා) -->
+            <!-- 4. ADD LIVE CLASS TAB -->
             <div id="adminAddLive" class="content-section">
                 <h3>Add Live Class</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="liveGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
-                    <div class="input-group"><label>Type:</label>
-                        <select id="liveType">
-                            <option value="free_live">🟢 Free Live Class</option>
-                            <option value="paid_live">🔒 Paid Live Class</option>
-                        </select>
-                    </div>
+                    <div class="input-group"><label>Type:</label><select id="liveType"><option value="free_live">🟢 Free Live Class</option><option value="paid_live">🔒 Paid Live Class</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="liveTitle"></div>
                     <div class="input-group"><label>URL (Zoom / YouTube):</label><input type="text" id="liveUrl"></div>
                     <button class="btn-submit" onclick="addLive()">Add Live Class</button>
@@ -121,7 +151,6 @@
                 <h3>Student MCQ Marks</h3>
                 <div id="adminMarksList"></div>
             </div>
-            
         </div>
     </div>
 
@@ -131,35 +160,59 @@
         let adminUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!adminUser || adminUser.role !== 'admin') window.location.href = '/admin';
 
-        document.getElementById('pdfFile').addEventListener('change', function() {
-            document.getElementById('pdfFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : "";
-        });
-        document.getElementById('noteFile').addEventListener('change', function() {
-            document.getElementById('noteFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : "";
-        });
+        document.getElementById('pdfFile').addEventListener('change', function() { document.getElementById('pdfFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : ""; });
+        document.getElementById('noteFile').addEventListener('change', function() { document.getElementById('noteFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : ""; });
 
+        // ===== Dashboard Stats & Delete =====
+        async function loadStats() {
+            const stats = await getAdminStats();
+            document.getElementById('statUsers').innerText = stats.totalUsers;
+            document.getElementById('statContent').innerText = stats.totalContent;
+            document.getElementById('statMCQ').innerText = stats.totalMCQ;
+            document.getElementById('statMarks').innerText = stats.totalMarks;
+            
+            document.getElementById('storageText').innerText = `${stats.storageUsedMB} MB / ${stats.storageLimitMB} MB`;
+            const percent = (stats.storageUsedMB / stats.storageLimitMB) * 100;
+            document.getElementById('storageBar').style.width = percent + '%';
+        }
+
+        async function loadDeleteContentList() {
+            const div = document.getElementById('deleteContentList');
+            div.innerHTML = '';
+            // හැම Grade එකකින්ම Content ගන්නවා
+            for(let g of ['9', '10', '11']) {
+                const contents = await getContent(g);
+                contents.forEach(c => {
+                    const typeName = c.type.replace('_', ' ').toUpperCase();
+                    div.innerHTML += `<div class="content-item"><span><strong>Grade ${c.grade}</strong> - ${c.title} <small>(${typeName})</small></span><button onclick="deleteContentItem('${c._id}')">🗑️ Delete</button></div>`;
+                });
+            }
+            if(div.innerHTML === '') div.innerHTML = '<p>තවම Content නැත.</p>';
+        }
+
+        async function deleteContentItem(id) {
+            if(confirm('මේක Delete කරන්නද? (File එකත් Delete වෙනවා)')) {
+                await deleteContent(id);
+                alert('Deleted!');
+                loadDeleteContentList();
+                loadStats();
+            }
+        }
+
+        // ===== Students =====
         async function loadStudents() {
             const res = await fetch('/api/admin/students');
             const students = await res.json();
             const tbody = document.getElementById('adminStudentTable');
             tbody.innerHTML = '';
             students.forEach(s => {
-                tbody.innerHTML += `<tr>
-                    <td>${s.studentId}</td>
-                    <td>${s.name}</td>
-                    <td>Grade ${s.grade}</td>
-                    <td>${s.contact}</td>
-                    <td>${s.isApproved ? '✅' : '⏳'}</td>
-                    <td>
-                        ${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''}
-                        <button onclick="deleteStudent('${s._id}')" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer; margin-top:5px;">Delete</button>
-                    </td>
-                </tr>`;
+                tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td><td>${s.isApproved ? '✅' : '⏳'}</td><td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''} <button onclick="deleteStudent('${s._id}')" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer; margin-top:5px;">Delete</button></td></tr>`;
             });
         }
         async function approve(id) { await fetch(`/api/admin/approve/${id}`, { method: 'PUT' }); loadStudents(); }
         async function deleteStudent(id) { if(confirm('Delete this student?')) { await fetch(`/api/admin/student/${id}`, { method: 'DELETE' }); loadStudents(); } }
 
+        // ===== Add Content =====
         async function addPDF() {
             const fileInput = document.getElementById('pdfFile');
             const formData = new FormData();
@@ -169,6 +222,7 @@
             if(fileInput.files[0]) formData.append('file', fileInput.files[0]);
             await fetch('/api/admin/content', { method: 'POST', body: formData });
             alert('PDF Added!'); document.getElementById('pdfTitle').value=''; fileInput.value=''; document.getElementById('pdfFileName').innerText='';
+            loadStats(); loadDeleteContentList();
         }
 
         async function addShortNote() {
@@ -180,19 +234,14 @@
             if(fileInput.files[0]) formData.append('file', fileInput.files[0]);
             await fetch('/api/admin/content', { method: 'POST', body: formData });
             alert('Short Note Added!'); document.getElementById('noteTitle').value=''; fileInput.value=''; document.getElementById('noteFileName').innerText='';
+            loadStats(); loadDeleteContentList();
         }
 
-        // Live Class (Free/Paid)
         async function addLive() {
-            const data = { 
-                grade: document.getElementById('liveGrade').value, 
-                type: document.getElementById('liveType').value, 
-                title: document.getElementById('liveTitle').value, 
-                url: document.getElementById('liveUrl').value 
-            };
+            const data = { grade: document.getElementById('liveGrade').value, type: document.getElementById('liveType').value, title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value };
             await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('Live Class Added!'); 
-            document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
+            alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
+            loadStats(); loadDeleteContentList();
         }
 
         async function addTimetable() {
@@ -205,6 +254,7 @@
             const data = { grade: document.getElementById('mcqGrade').value, question: document.getElementById('mcqQ').value, options: document.getElementById('mcqOpts').value.split(','), answer: document.getElementById('mcqAns').value };
             await fetch('/api/admin/mcq', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
             alert('MCQ Added!'); document.getElementById('mcqQ').value=''; document.getElementById('mcqOpts').value=''; document.getElementById('mcqAns').value='';
+            loadStats();
         }
 
         async function loadAllMarks() {
@@ -217,10 +267,10 @@
             });
         }
 
-        loadStudents(); loadAllMarks();
+        loadStudents(); loadAllMarks(); loadStats(); loadDeleteContentList();
 
         function switchTab(id, btn) { document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
 </body>
-</html>
+    </html>
