@@ -54,13 +54,16 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// 3. Admin: Students, Approve, Delete
+// 3. Admin: Students
 app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ role: 'student' })); });
 app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUpdate(req.params.id, { isApproved: true }); res.json({ message: "Approved" }); });
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
 // 4. Admin: Content
-app.post('/api/admin/content', async (req, res) => { await new Content(req.body).save(); res.json({ message: "Content Added" }); });
+app.post('/api/admin/content', async (req, res) => { 
+    try { await new Content(req.body).save(); res.json({ message: "Content Added" }); } 
+    catch (error) { res.status(500).json({ message: "Error adding content" }); }
+});
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
 
 // 5. Admin: Timetable
@@ -68,10 +71,16 @@ app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.b
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
 
 // 6. Admin: MCQ
-app.post('/api/admin/mcq', async (req, res) => { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); });
-app.get('/api/mcq/:grade', async (req, res) => { res.json(await MCQ.find({ grade: req.params.grade })); });
+app.post('/api/admin/mcq', async (req, res) => { 
+    try { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); } 
+    catch (error) { res.status(500).json({ message: "Error adding MCQ" }); }
+});
+app.get('/api/mcq/:grade', async (req, res) => { 
+    try { res.json(await MCQ.find({ grade: req.params.grade })); } 
+    catch (error) { res.status(500).json({ message: "Error fetching MCQ" }); }
+});
 
-// 7. Chat (Grade wise)
+// 7. Chat
 app.post('/api/chat', async (req, res) => { await new Chat(req.body).save(); res.json({ message: "Msg Sent" }); });
 app.get('/api/chat/:grade', async (req, res) => { res.json(await Chat.find({ grade: req.params.grade }).sort({ createdAt: 1 })); });
 
