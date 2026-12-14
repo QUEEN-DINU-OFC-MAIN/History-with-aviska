@@ -10,27 +10,20 @@
     <nav><h1 onclick="window.location.href='/'">📚 History with Avishka</h1></nav>
     <div class="auth-container">
         <div class="form-box">
-            <h3>Admin Login</h3>
-            <div class="input-group"><label>Password:</label><input type="password" id="adminPass"></div>
-            <button class="btn-submit" onclick="adminLogin()">Login</button>
+            <h3 data-translate="adminLogin">Admin Login</h3>
+            <div class="input-group"><label data-translate="password">Password:</label><input type="password" id="adminPass"></div>
+            <button class="btn-submit" onclick="adminLogin()" data-translate="loginBtn">Login</button>
             <p id="adminMsg" class="msg"></p>
         </div>
     </div>
     <script src="js/api.js"></script>
+    <script src="js/translate.js"></script>
     <script>
         async function adminLogin() {
-            const data = {
-                contact: "admin",
-                password: document.getElementById('adminPass').value,
-                isAdmin: true
-            };
+            const data = { contact: "admin", password: document.getElementById('adminPass').value, isAdmin: true };
             const response = await loginUser(data);
-            if(response.user) {
-                localStorage.setItem('loggedInUser', JSON.stringify(response.user));
-                window.location.href = '/admin-dashboard';
-            } else {
-                document.getElementById('adminMsg').innerText = response.message;
-            }
+            if(response.user) { localStorage.setItem('loggedInUser', JSON.stringify(response.user)); window.location.href = '/admin-dashboard'; }
+            else { document.getElementById('adminMsg').innerText = response.message; }
         }
     </script>
 </body>
