@@ -3,6 +3,8 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const path = require('path');
+const multer = require('multer');
+const fs = require('fs');
 require('dotenv').config();
 
 const User = require('./models/User');
@@ -16,6 +18,20 @@ const Certificate = require('./models/Certificate');
 const app = express();
 app.use(express.json());
 app.use(cors());
+
+// Uploads Folder හදනවා (නැත්නම් හදනවා)
+const uploadDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
+
+// Multer Setup (PDF/Note Upload කරන්න)
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadDir),
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+});
+const upload = multer({ storage });
+
+// Uploads Folder එක Public කරනවා (ළමයින්ට බලන්න පුළුවන් වෙන්න)
+app.use('/uploads', express.static(uploadDir));
 
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
@@ -65,8 +81,19 @@ app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ 
 app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUpdate(req.params.id, { isApproved: true }); res.json({ message: "Approved" }); });
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
-// 5. Admin: Content
-app.post('/api/admin/content', async (req, res) => { await new Content(req.body).save(); res.json({ message: "Content Added" }); });
+// 5. Admin: Content (File Upload + URL දෙකටම)
+app.post('/api/admin/content', upload.single('file'), async (req, res) => {
+    try {
+        const { grade, type, title, url } = req.body;
+        let fileUrl = url;
+        if(req.file) {
+            // File එකක් upload කරලා තියෙනවා නම්, ඒකේ URL එක හදනවා
+            fileUrl = `/uploads/${req.file.filename}`;
+        }
+        await new Content({ grade, type, title, url: fileUrl }).save();
+        res.json({ message: "Content Added" });
+    } catch (error) { res.status(500).json({ message: "Error adding content" }); }
+});
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
 
 // 6. Admin: Timetable
@@ -86,7 +113,7 @@ app.post('/api/marks', async (req, res) => { await new Mark(req.body).save(); re
 app.get('/api/marks/:studentId', async (req, res) => { res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/marks', async (req, res) => { res.json(await Mark.find().sort({ createdAt: -1 })); });
 
-// 10. Leaderboard (Grade wise)
+// 10. Leaderboard
 app.get('/api/leaderboard/:grade', async (req, res) => {
     try {
         const marks = await Mark.find({ grade: req.params.grade });
@@ -102,13 +129,10 @@ app.get('/api/leaderboard/:grade', async (req, res) => {
 });
 
 // 11. Certificate
-app.post('/api/certificate', async (req, res) => {
-    try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); }
-    catch (error) { res.status(500).json({ message: "Error" }); }
-});
+app.post('/api/certificate', async (req, res) => { try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); } catch (error) { res.status(500).json({ message: "Error" }); } });
 app.get('/api/certificate/:studentId', async (req, res) => { res.json(await Certificate.find({ studentId: req.params.studentId })); });
 
-// 12. Parent Login (Contact + StudentID)
+// 12. Parent Login
 app.post('/api/parent/login', async (req, res) => {
     try {
         const { studentId } = req.body;
