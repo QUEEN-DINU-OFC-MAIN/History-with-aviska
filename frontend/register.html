@@ -22,14 +22,17 @@
                     </select>
                 </div>
                 <div class="input-group"><label>School:</label><input type="text" id="regSchool" required></div>
-                <div class="input-group"><label>Contact Number:</label><input type="tel" id="regContact" required></div>
+                <div class="input-group"><label>Contact Number (10 digits):</label><input type="tel" id="regContact" required pattern="\d{10}" placeholder="0712345678"></div>
                 <div class="input-group"><label>Password:</label><input type="password" id="regPassword" required></div>
                 <button type="submit" class="btn-submit">Register Now</button>
                 <p id="regMsg" class="msg"></p>
+                
                 <div id="successBox" class="success-box">
                     ලියාපදිංචිය සාර්ථකයි!<br>
-                    ඔබේ Student ID එක: <strong id="displayStudentId"></strong><br>
-                    <a href="login.html" style="color:blue;">Login වෙන්න මෙතනින්</a>
+                    ඔබේ Student ID එක: <strong id="displayStudentId"></strong>
+                    <button type="button" onclick="copyStudentId()" style="margin-left:10px; padding:5px 10px; background:#28a745; color:white; border:none; border-radius:5px; cursor:pointer;">Copy</button>
+                    <br>
+                    <a href="#" onclick="goToDashboard()" style="color:blue; margin-top:10px; display:block;">Dashboard එකට යන්න</a>
                 </div>
             </form>
         </div>
@@ -45,17 +48,27 @@
                 contact: document.getElementById('regContact').value,
                 password: document.getElementById('regPassword').value
             };
+            
             const response = await registerUser(data);
             if(response.studentId) {
                 document.getElementById('regMsg').innerText = "";
                 document.getElementById('successBox').style.display = 'block';
                 document.getElementById('displayStudentId').innerText = response.studentId;
-                this.reset();
+                localStorage.setItem('loggedInUser', JSON.stringify(response.user));
             } else {
                 document.getElementById('regMsg').style.color = "red";
                 document.getElementById('regMsg').innerText = response.message;
             }
         });
+
+        function copyStudentId() {
+            const id = document.getElementById('displayStudentId').innerText;
+            navigator.clipboard.writeText(id).then(() => alert("Student ID copied!"));
+        }
+
+        function goToDashboard() {
+            window.location.href = 'student-dashboard.html';
+        }
     </script>
 </body>
 </html>
