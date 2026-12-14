@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="si">
 <head>
@@ -16,11 +15,14 @@
         <div class="sidebar">
             <h3>Admin Panel</h3>
             <button class="active" onclick="switchTab('adminStudents', this)">👨‍🎓 Students</button>
-            <button onclick="switchTab('adminAddClass', this)">➕ Add Content</button>
+            <button onclick="switchTab('adminAddPDF', this)">📄 Add PDF</button>
+            <button onclick="switchTab('adminAddShortNote', this)">📝 Add Short Note</button>
+            <button onclick="switchTab('adminAddLive', this)">📹 Add Live Class</button>
             <button onclick="switchTab('adminTimetable', this)">🗓️ Timetable</button>
             <button onclick="switchTab('adminMCQ', this)">📝 Add MCQ</button>
         </div>
         <div class="main-content">
+            <!-- Students -->
             <div id="adminStudents" class="content-section active">
                 <h3>Student Approvals</h3>
                 <table class="admin-table">
@@ -28,16 +30,43 @@
                     <tbody id="adminStudentTable"></tbody>
                 </table>
             </div>
-            <div id="adminAddClass" class="content-section">
-                <h3>Add New Content</h3>
+            
+            <!-- Add PDF -->
+            <div id="adminAddPDF" class="content-section">
+                <h3>Add New PDF</h3>
                 <div class="form-box" style="max-width:100%;">
-                    <div class="input-group"><label>Grade:</label><select id="adminClassGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
-                    <div class="input-group"><label>Type:</label><select id="adminClassType"><option value="free_pdf">📄 Free PDF</option><option value="paid_pdf">💎 Paid PDF</option><option value="live">📹 Live Class</option></select></div>
-                    <div class="input-group"><label>Title:</label><input type="text" id="adminClassTitle"></div>
-                    <div class="input-group"><label>URL:</label><input type="text" id="adminClassUrl"></div>
-                    <button class="btn-submit" onclick="addContent()">Add Content</button>
+                    <div class="input-group"><label>Grade:</label><select id="pdfGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Type:</label><select id="pdfType"><option value="free_pdf">📄 Free PDF</option><option value="paid_pdf">💎 Paid PDF</option></select></div>
+                    <div class="input-group"><label>Title:</label><input type="text" id="pdfTitle"></div>
+                    <div class="input-group"><label>URL:</label><input type="text" id="pdfUrl"></div>
+                    <button class="btn-submit" onclick="addPDF()">Add PDF</button>
                 </div>
             </div>
+
+            <!-- Add Short Note -->
+            <div id="adminAddShortNote" class="content-section">
+                <h3>Add New Short Note</h3>
+                <div class="form-box" style="max-width:100%;">
+                    <div class="input-group"><label>Grade:</label><select id="noteGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Type:</label><select id="noteType"><option value="free_note">📝 Free Short Note</option><option value="paid_note">💎 Paid Short Note</option></select></div>
+                    <div class="input-group"><label>Title:</label><input type="text" id="noteTitle"></div>
+                    <div class="input-group"><label>URL:</label><input type="text" id="noteUrl"></div>
+                    <button class="btn-submit" onclick="addShortNote()">Add Short Note</button>
+                </div>
+            </div>
+
+            <!-- Add Live Class -->
+            <div id="adminAddLive" class="content-section">
+                <h3>Add Live Class</h3>
+                <div class="form-box" style="max-width:100%;">
+                    <div class="input-group"><label>Grade:</label><select id="liveGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Title:</label><input type="text" id="liveTitle"></div>
+                    <div class="input-group"><label>URL:</label><input type="text" id="liveUrl"></div>
+                    <button class="btn-submit" onclick="addLive()">Add Live Class</button>
+                </div>
+            </div>
+
+            <!-- Timetable -->
             <div id="adminTimetable" class="content-section">
                 <h3>Add Timetable</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -48,8 +77,10 @@
                     <button class="btn-submit" onclick="addTimetable()">Add Timetable</button>
                 </div>
             </div>
+
+            <!-- MCQ -->
             <div id="adminMCQ" class="content-section">
-                <h3>Add MCQ (5 Questions)</h3>
+                <h3>Add MCQ</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="mcqGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
                     <div class="input-group"><label>Question:</label><input type="text" id="mcqQ"></div>
@@ -72,15 +103,26 @@
             const tbody = document.getElementById('adminStudentTable');
             tbody.innerHTML = '';
             students.forEach(s => {
-                tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td><td>${s.isApproved ? '✅' : '⏳'}</td><td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''} <button onclick="deleteStudent('${s._id}')" class="btn-reject" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer;">Delete</button></td></tr>`;
+                tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td><td>${s.isApproved ? '✅' : '⏳'}</td><td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''} <button onclick="deleteStudent('${s._id}')" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer;">Delete</button></td></tr>`;
             });
         }
         async function approve(id) { await fetch(`/api/admin/approve/${id}`, { method: 'PUT' }); loadStudents(); }
         async function deleteStudent(id) { if(confirm('Delete this student?')) { await fetch(`/api/admin/student/${id}`, { method: 'DELETE' }); loadStudents(); } }
-        async function addContent() {
-            const data = { grade: document.getElementById('adminClassGrade').value, type: document.getElementById('adminClassType').value, title: document.getElementById('adminClassTitle').value, url: document.getElementById('adminClassUrl').value };
+
+        async function addPDF() {
+            const data = { grade: document.getElementById('pdfGrade').value, type: document.getElementById('pdfType').value, title: document.getElementById('pdfTitle').value, url: document.getElementById('pdfUrl').value };
             await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
-            alert('Content Added!'); document.getElementById('adminClassTitle').value=''; document.getElementById('adminClassUrl').value='';
+            alert('PDF Added!'); document.getElementById('pdfTitle').value=''; document.getElementById('pdfUrl').value='';
+        }
+        async function addShortNote() {
+            const data = { grade: document.getElementById('noteGrade').value, type: document.getElementById('noteType').value, title: document.getElementById('noteTitle').value, url: document.getElementById('noteUrl').value };
+            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('Short Note Added!'); document.getElementById('noteTitle').value=''; document.getElementById('noteUrl').value='';
+        }
+        async function addLive() {
+            const data = { grade: document.getElementById('liveGrade').value, type: 'live', title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value };
+            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
         }
         async function addTimetable() {
             const data = { grade: document.getElementById('ttGrade').value, day: document.getElementById('ttDay').value, time: document.getElementById('ttTime').value, subject: document.getElementById('ttSubject').value };
