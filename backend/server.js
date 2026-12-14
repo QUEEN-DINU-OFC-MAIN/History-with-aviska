@@ -75,11 +75,8 @@ app.put('/api/student/profile/:id', async (req, res) => {
     catch (error) { res.status(500).json({ message: "Error updating profile" }); }
 });
 app.get('/api/student/:id', async (req, res) => {
-    try {
-        const user = await User.findById(req.params.id);
-        if(!user) return res.status(404).json({ message: "User not found" });
-        res.json(user);
-    } catch (error) { res.status(500).json({ message: "Server Error" }); }
+    try { const user = await User.findById(req.params.id); if(!user) return res.status(404).json({ message: "User not found" }); res.json(user); }
+    catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
 // 4. Admin: Students
@@ -87,7 +84,7 @@ app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ 
 app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUpdate(req.params.id, { isApproved: true }); res.json({ message: "Approved" }); });
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
-// 5. Admin: Content (Auto Notification)
+// 5. Admin: Content (Add + Delete)
 app.post('/api/admin/content', upload.single('file'), async (req, res) => {
     try {
         const { grade, type, title, url } = req.body;
@@ -95,40 +92,38 @@ app.post('/api/admin/content', upload.single('file'), async (req, res) => {
         if(req.file) fileUrl = `/uploads/${req.file.filename}`;
         await new Content({ grade, type, title, url: fileUrl }).save();
 
-        // Notification හදනවා
         let notifType = 'general', tab = 'pdfTab';
         if(type === 'free_pdf' || type === 'paid_pdf') { notifType = 'pdf'; tab = 'pdfTab'; }
         if(type === 'free_note' || type === 'paid_note') { notifType = 'note'; tab = 'shortNoteTab'; }
         if(type === 'live' || type === 'free_live' || type === 'paid_live') { notifType = 'live'; tab = 'liveClassTab'; }
-        
-        await new Notification({
-            grade, 
-            title: `New ${notifType.toUpperCase()}: ${title}`,
-            message: `Grade ${grade} සඳහා අලුත් ${notifType} එකතු කර ඇත.`,
-            type: notifType,
-            tab: tab
-        }).save();
+        await new Notification({ grade, title: `New ${notifType.toUpperCase()}: ${title}`, message: `Grade ${grade} සඳහා අලුත් ${notifType} එකතු කර ඇත.`, type: notifType, tab: tab }).save();
 
         res.json({ message: "Content Added" });
     } catch (error) { res.status(500).json({ message: "Error adding content" }); }
 });
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
+app.delete('/api/admin/content/:id', async (req, res) => {
+    try {
+        const content = await Content.findById(req.params.id);
+        if(content && content.url.startsWith('/uploads/')) {
+            const filePath = path.join(__dirname, content.url);
+            if(fs.existsSync(filePath)) fs.unlinkSync(filePath); // File එකත් Delete කරනවා
+        }
+        await Content.findByIdAndDelete(req.params.id);
+        res.json({ message: "Content Deleted" });
+    } catch (error) { res.status(500).json({ message: "Error deleting content" }); }
+});
 
 // 6. Admin: Timetable
 app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.body).save(); res.json({ message: "Timetable Added" }); });
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
+app.delete('/api/admin/timetable/:id', async (req, res) => { await Timetable.findByIdAndDelete(req.params.id); res.json({ message: "Timetable Deleted" }); });
 
-// 7. Admin: MCQ (Auto Notification)
+// 7. Admin: MCQ
 app.post('/api/admin/mcq', async (req, res) => { 
     try {
         await new MCQ(req.body).save();
-        await new Notification({
-            grade: req.body.grade,
-            title: `New MCQ Added`,
-            message: `Grade ${req.body.grade} සඳහා අලුත් MCQ ප්‍රශ්නයක් එකතු කර ඇත.`,
-            type: 'mcq',
-            tab: 'mcqTab'
-        }).save();
+        await new Notification({ grade: req.body.grade, title: `New MCQ Added`, message: `Grade ${req.body.grade} සඳහා අලුත් MCQ ප්‍රශ්නයක් එකතු කර ඇත.`, type: 'mcq', tab: 'mcqTab' }).save();
         res.json({ message: "MCQ Added" }); 
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
@@ -174,12 +169,32 @@ app.post('/api/parent/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// 13. Notifications (Get by Grade)
+// 13. Notifications
 app.get('/api/notifications/:grade', async (req, res) => {
+    try { const notifs = await Notification.find({ grade: req.params.grade }).sort({ createdAt: -1 }).limit(20); res.json(notifs); }
+    catch (error) { res.status(500).json({ message: "Error fetching notifications" }); }
+});
+
+// 14. Admin: DB Stats
+app.get('/api/admin/stats', async (req, res) => {
     try {
-        const notifs = await Notification.find({ grade: req.params.grade }).sort({ createdAt: -1 }).limit(20);
-        res.json(notifs);
-    } catch (error) { res.status(500).json({ message: "Error fetching notifications" }); }
+        const totalUsers = await User.countDocuments({ role: 'student' });
+        const totalContent = await Content.countDocuments();
+        const totalMCQ = await MCQ.countDocuments();
+        const totalTimetable = await Timetable.countDocuments();
+        const totalMarks = await Mark.countDocuments();
+        const totalCertificates = await Certificate.countDocuments();
+        
+        // Database Storage Size
+        const dbStats = await mongoose.connection.db.stats();
+        const storageUsedMB = (dbStats.dataSize / (1024 * 1024)).toFixed(2); // MB වලින්
+        const storageLimitMB = 512; // Free Tier Limit
+        
+        res.json({ 
+            totalUsers, totalContent, totalMCQ, totalTimetable, totalMarks, totalCertificates,
+            storageUsedMB, storageLimitMB
+        });
+    } catch (error) { res.status(500).json({ message: "Error fetching stats" }); }
 });
 
 // ===== Frontend Routes =====
