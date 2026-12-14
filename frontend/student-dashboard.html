@@ -7,8 +7,13 @@
     <link rel="stylesheet" href="css/style.css">
     <style>
         body.dark-dash { background: #0a0e17; color: #fff; }
-        .dark-dash nav { background: #111827; border-bottom: 1px solid #1e293b; }
-        .dark-dash .dashboard-layout { display: block; padding-bottom: 80px; }
+        .dark-dash nav { background: #111827; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
+        .nav-right { display: flex; align-items: center; gap: 15px; }
+        .profile-pic { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #3b82f6; cursor: pointer; }
+        .notif-bell { position: relative; cursor: pointer; font-size: 1.3em; }
+        .notif-badge { position: absolute; top: -5px; right: -8px; background: #ef4444; color: white; font-size: 0.6em; padding: 2px 6px; border-radius: 50%; }
+        
+        .dashboard-layout { display: block; padding-bottom: 80px; }
         .welcome-banner { background: linear-gradient(135deg, #111827 0%, #1e293b 100%); padding: 25px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #1e293b; }
         .welcome-banner p { color: #94a3b8; font-size: 0.9em; }
         .welcome-banner h2 { font-size: 1.6em; margin-top: 5px; color: #fff; }
@@ -23,14 +28,16 @@
         .stat-info p { color: #94a3b8; font-size: 0.85em; }
         .content-section { display: none; }
         .content-section.active { display: block; }
-        .dark-dash .card { background: #111827; border: 1px solid #1e293b; border-left: 5px solid #3b82f6; color: #fff; }
-        .dark-dash .card p { color: #94a3b8; }
-        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
-        .bottom-nav button { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; font-size: 0.7em; gap: 5px; cursor: pointer; transition: 0.3s; width: 16%; }
-        .bottom-nav button span.icon { font-size: 1.4em; }
-        .bottom-nav button.active { color: #3b82f6; font-weight: bold; }
         
-        /* MCQ Styles */
+        /* Profile Section Styles (Screenshot වල විදියට) */
+        .profile-card { background: #111827; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #1e293b; }
+        .profile-card h3 { color: #10b981; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+        .profile-input-group { margin-bottom: 15px; }
+        .profile-input-group label { display: block; color: #cbd5e1; margin-bottom: 5px; font-size: 0.9em; }
+        .profile-input-group input, .profile-input-group select { width: 100%; padding: 12px; background: #0a0e17; border: 1px solid #334155; border-radius: 10px; color: #fff; font-size: 1em; }
+        .save-profile-btn { background: #10b981; color: white; border: none; padding: 12px 30px; border-radius: 30px; font-weight: bold; cursor: pointer; display: block; margin-left: auto; margin-top: 20px; }
+        .save-profile-btn:hover { background: #059669; }
+        
         .mcq-card { background: #111827; padding: 20px; border-radius: 15px; margin-bottom: 15px; border: 1px solid #1e293b; }
         .mcq-card p.q-text { font-weight: bold; margin-bottom: 12px; color: #fff; }
         .mcq-option { display: block; margin: 8px 0; padding: 10px; border-radius: 8px; background: #1e293b; cursor: pointer; transition: 0.2s; color: #cbd5e1; }
@@ -41,13 +48,30 @@
         .result-box { background: #1e293b; padding: 20px; border-radius: 15px; text-align: center; margin-top: 20px; display: none; }
         .result-box h2 { color: #3b82f6; font-size: 2em; }
         .result-box p { color: #94a3b8; margin-top: 5px; }
+        
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
+        .bottom-nav button { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; font-size: 0.7em; gap: 5px; cursor: pointer; transition: 0.3s; width: 16%; }
+        .bottom-nav button span.icon { font-size: 1.4em; }
+        .bottom-nav button.active { color: #3b82f6; font-weight: bold; }
+        .chat-box { background: #111827; border: 1px solid #1e293b; border-radius: 10px; height: 350px; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg-bubble { background: #1e293b; padding: 10px 15px; border-radius: 10px; max-width: 80%; align-self: flex-start; color: #fff; }
+        .msg-bubble.my-msg { background: #2563eb; align-self: flex-end; }
+        .chat-input { display: flex; padding: 10px; background: #1e293b; border-radius: 0 0 10px 10px; }
+        .chat-input input { flex: 1; padding: 10px; border: none; border-radius: 20px; margin-right: 10px; background: #0a0e17; color: #fff; }
+        .chat-input button { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
     </style>
 </head>
 <body class="dark-dash">
     <nav>
         <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
-        <div class="nav-links"><button onclick="logout()" style="background:#dc2626; border-color:#dc2626;">Logout</button></div>
+        <div class="nav-right">
+            <span class="notif-bell" onclick="alert('🔔 අලුත් දැනුම්දීම් නැත')">🔔<span class="notif-badge" id="notifCount">0</span></span>
+            <img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Profile" class="profile-pic" id="navProfilePic" onclick="switchTabByName('profileTab')">
+            <button onclick="logout()" style="background:#dc2626; border:none; color:white; padding:8px 15px; border-radius:5px; cursor:pointer;">Logout</button>
+        </div>
     </nav>
+
     <div class="dashboard-layout">
         <div class="main-content">
             <div class="welcome-banner">
@@ -59,6 +83,7 @@
                 <span>⚠️ ඔබගේ ගෙවීම් තහවුරු කර නැත. Premium Classes සඳහා Admin අමතන්න.</span>
             </div>
 
+            <!-- HOME TAB -->
             <div id="homeTab" class="content-section active">
                 <div class="stat-cards">
                     <div class="stat-card"><div class="stat-icon icon-green">🎓</div><div class="stat-info"><h3>3</h3><p>Enrolled classes</p></div></div>
@@ -71,7 +96,7 @@
             <div id="shortNoteTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📝 Short Notes</h3><div class="dashboard-grid" id="shortNoteGrid"></div></div>
             <div id="liveClassTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3><div class="dashboard-grid" id="liveGrid"></div></div>
             <div id="timetableTab" class="content-section"><h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3><div id="timetableList"></div></div>
-            
+
             <!-- MCQ TAB -->
             <div id="mcqTab" class="content-section">
                 <h3 style="margin-bottom:15px; color:#ef4444;">📝 Weekly MCQ</h3>
@@ -86,6 +111,7 @@
                 <div id="marksList"></div>
             </div>
 
+            <!-- CHAT TAB -->
             <div id="chatTab" class="content-section">
                 <h3 style="margin-bottom:15px; color:#3b82f6;">💬 Grade Chat</h3>
                 <div class="chat-box">
@@ -93,12 +119,39 @@
                     <div class="chat-input"><input type="text" id="chatInput" placeholder="Type message..."><button onclick="sendChatMessage()">Send</button></div>
                 </div>
             </div>
+
+            <!-- PROFILE TAB (අලුත් Screenshot විදියට) -->
             <div id="profileTab" class="content-section">
-                <h3 style="margin-bottom:15px; color:#f59e0b;">👤 My Profile</h3>
-                <div class="stat-card" style="flex-direction:column; align-items:flex-start; gap:10px;">
-                    <p style="color:#94a3b8;">Name: <strong id="profileName" style="color:#fff;"></strong></p>
-                    <p style="color:#94a3b8;">Grade: <strong id="profileGrade" style="color:#fff;"></strong></p>
-                    <p style="color:#94a3b8;">Contact: <strong id="profileContact" style="color:#fff;"></strong></p>
+                <!-- Personal Information -->
+                <div class="profile-card">
+                    <h3>👤 Personal Information</h3>
+                    <div class="profile-input-group"><label>Full Name *</label><input type="text" id="pFullName"></div>
+                    <div class="profile-input-group"><label>First Name</label><input type="text" id="pFirstName"></div>
+                    <div class="profile-input-group"><label>Last Name</label><input type="text" id="pLastName"></div>
+                    <div class="profile-input-group"><label>Birthday</label><input type="date" id="pBirthday"></div>
+                    <div class="profile-input-group"><label>Gender</label><select id="pGender"><option>Male</option><option>Female</option></select></div>
+                    <div class="profile-input-group"><label>Profile Photo URL</label><input type="text" id="pProfilePic" placeholder="https://..."></div>
+                </div>
+
+                <!-- Contact -->
+                <div class="profile-card">
+                    <h3>📞 Contact</h3>
+                    <div class="profile-input-group"><label>Phone</label><input type="text" id="pPhone"></div>
+                    <div class="profile-input-group"><label>WhatsApp</label><input type="text" id="pWhatsApp"></div>
+                    <div class="profile-input-group"><label>District</label><input type="text" id="pDistrict"></div>
+                    <div class="profile-input-group"><label>Address</label><input type="text" id="pAddress"></div>
+                    <div class="profile-input-group"><label>Guardian Name (optional)</label><input type="text" id="pGuardianName"></div>
+                    <div class="profile-input-group"><label>Guardian Phone (optional)</label><input type="text" id="pGuardianPhone"></div>
+                </div>
+
+                <!-- Academic -->
+                <div class="profile-card">
+                    <h3>🎓 Academic</h3>
+                    <div class="profile-input-group"><label>Medium</label><select id="pMedium"><option>Sinhala</option><option>English</option><option>Tamil</option></select></div>
+                    <div class="profile-input-group"><label>O/L Exam Year</label><input type="text" id="pExamYear"></div>
+                    <div class="profile-input-group"><label>Institute</label><input type="text" id="pInstitute"></div>
+                    <div class="profile-input-group"><label>School</label><input type="text" id="pSchool"></div>
+                    <button class="save-profile-btn" onclick="saveProfile()">Save changes</button>
                 </div>
             </div>
         </div>
@@ -112,6 +165,7 @@
         <button onclick="switchTab('mcqTab', this)"><span class="icon">📝</span>MCQ</button>
         <button onclick="switchTab('marksTab', this)"><span class="icon">📊</span>Marks</button>
         <button onclick="switchTab('chatTab', this)"><span class="icon">💬</span>Chat</button>
+        <button onclick="switchTab('profileTab', this)"><span class="icon">👤</span>Profile</button>
     </div>
 
     <script src="js/api.js"></script>
@@ -122,17 +176,61 @@
 
         document.getElementById('studentNameDisplay').innerText = currentUser.name;
         document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
-        document.getElementById('profileName').innerText = currentUser.name;
-        document.getElementById('profileGrade').innerText = "Grade " + currentUser.grade;
-        document.getElementById('profileContact').innerText = currentUser.contact;
-        if(!currentUser.isApproved) { 
-            document.getElementById('notificationBar').style.display = 'flex'; 
-            document.getElementById('pendingCount').innerText = "1"; 
+        if(!currentUser.isApproved) { document.getElementById('notificationBar').style.display = 'flex'; document.getElementById('pendingCount').innerText = "1"; document.getElementById('notifCount').innerText = "1"; }
+
+        // Profile Fields Load
+        function loadProfileFields() {
+            document.getElementById('pFullName').value = currentUser.name || '';
+            document.getElementById('pFirstName').value = currentUser.firstName || '';
+            document.getElementById('pLastName').value = currentUser.lastName || '';
+            document.getElementById('pBirthday').value = currentUser.birthday || '';
+            document.getElementById('pGender').value = currentUser.gender || 'Male';
+            document.getElementById('pProfilePic').value = currentUser.profilePic || '';
+            document.getElementById('pPhone').value = currentUser.contact || '';
+            document.getElementById('pWhatsApp').value = currentUser.whatsapp || '';
+            document.getElementById('pDistrict').value = currentUser.district || '';
+            document.getElementById('pAddress').value = currentUser.address || '';
+            document.getElementById('pGuardianName').value = currentUser.guardianName || '';
+            document.getElementById('pGuardianPhone').value = currentUser.guardianPhone || '';
+            document.getElementById('pMedium').value = currentUser.medium || 'Sinhala';
+            document.getElementById('pExamYear').value = currentUser.examYear || '';
+            document.getElementById('pInstitute').value = currentUser.institute || '';
+            document.getElementById('pSchool').value = currentUser.school || '';
+            
+            if(currentUser.profilePic) document.getElementById('navProfilePic').src = currentUser.profilePic;
+        }
+        loadProfileFields();
+
+        async function saveProfile() {
+            const data = {
+                name: document.getElementById('pFullName').value,
+                firstName: document.getElementById('pFirstName').value,
+                lastName: document.getElementById('pLastName').value,
+                birthday: document.getElementById('pBirthday').value,
+                gender: document.getElementById('pGender').value,
+                profilePic: document.getElementById('pProfilePic').value,
+                contact: document.getElementById('pPhone').value,
+                whatsapp: document.getElementById('pWhatsApp').value,
+                district: document.getElementById('pDistrict').value,
+                address: document.getElementById('pAddress').value,
+                guardianName: document.getElementById('pGuardianName').value,
+                guardianPhone: document.getElementById('pGuardianPhone').value,
+                medium: document.getElementById('pMedium').value,
+                examYear: document.getElementById('pExamYear').value,
+                institute: document.getElementById('pInstitute').value,
+                school: document.getElementById('pSchool').value
+            };
+            const res = await updateProfile(currentUser._id, data);
+            if(res.user) {
+                localStorage.setItem('loggedInUser', JSON.stringify(res.user));
+                currentUser = res.user;
+                document.getElementById('studentNameDisplay').innerText = currentUser.name;
+                if(currentUser.profilePic) document.getElementById('navProfilePic').src = currentUser.profilePic;
+                alert('Profile Updated Successfully!');
+            }
         }
 
-        let mcqData = []; // ප්‍රශ්න ටික මෙතනට ගන්නවා
-        let submitted = false;
-
+        // Content Load
         async function loadContent() {
             const contents = await getContent(currentUser.grade);
             let pdfGrid = document.getElementById('pdfGrid'), shortNoteGrid = document.getElementById('shortNoteGrid'), liveGrid = document.getElementById('liveGrid');
@@ -160,98 +258,46 @@
             if(list.length===0) div.innerHTML = '<p style="color:#64748b;">තවම Timetable එකතු කර නැත.</p>';
         }
 
-        // MCQ Load (Answer එක අයින් කරලා)
+        let mcqData = []; let submitted = false;
         async function loadMCQ() {
             mcqData = await getMCQ(currentUser.grade);
-            const div = document.getElementById('mcqList');
-            div.innerHTML = '';
+            const div = document.getElementById('mcqList'); div.innerHTML = '';
             document.getElementById('submitMcqBtn').style.display = mcqData.length > 0 ? 'block' : 'none';
-            
             if(mcqData.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම MCQ එකතු කර නැත.</p>'; return; }
-
             mcqData.forEach((m, idx) => {
-                div.innerHTML += `
-                    <div class="mcq-card" id="mcq-${idx}">
-                        <p class="q-text">${idx+1}. ${m.question}</p>
-                        ${m.options.map(opt => `
-                            <label class="mcq-option" id="opt-${idx}-${opt.trim()}">
-                                <input type="radio" name="q${idx}" value="${opt.trim()}"> ${opt.trim()}
-                            </label>
-                        `).join('')}
-                    </div>
-                `;
+                div.innerHTML += `<div class="mcq-card" id="mcq-${idx}"><p class="q-text">${idx+1}. ${m.question}</p>${m.options.map(opt => `<label class="mcq-option" id="opt-${idx}-${opt.trim()}"><input type="radio" name="q${idx}" value="${opt.trim()}"> ${opt.trim()}</label>`).join('')}</div>`;
             });
         }
 
-        // MCQ Submit (හරි කොළ, වැරදි රතු, ලකුණු)
         async function submitMCQ() {
             if(submitted) return;
-            
-            let score = 0;
-            let wrongQuestions = [];
-
+            let score = 0; let wrongQuestions = [];
             mcqData.forEach((m, idx) => {
                 const selected = document.querySelector(`input[name="q${idx}"]:checked`);
                 const selectedVal = selected ? selected.value : "No Answer";
                 const correctVal = m.answer.trim();
-
-                // Options highlight
                 m.options.forEach(opt => {
                     const optEl = document.getElementById(`opt-${idx}-${opt.trim()}`);
-                    if(opt.trim() === correctVal) {
-                        optEl.classList.add('correct-ans'); // හරි එක කොළ
-                    }
-                    if(selectedVal === opt.trim() && selectedVal !== correctVal) {
-                        optEl.classList.add('wrong-ans'); // වැරදි එක රතු
-                    }
+                    if(opt.trim() === correctVal) optEl.classList.add('correct-ans');
+                    if(selectedVal === opt.trim() && selectedVal !== correctVal) optEl.classList.add('wrong-ans');
                 });
-
-                if(selectedVal === correctVal) {
-                    score++;
-                } else {
-                    wrongQuestions.push({ question: m.question, selected: selectedVal, correct: correctVal });
-                }
+                if(selectedVal === correctVal) score++;
+                else wrongQuestions.push({ question: m.question, selected: selectedVal, correct: correctVal });
             });
-
-            const total = mcqData.length;
-            const percentage = Math.round((score / total) * 100);
-
-            // Result box
+            const total = mcqData.length; const percentage = Math.round((score / total) * 100);
             const resultBox = document.getElementById('mcqResult');
             resultBox.style.display = 'block';
             resultBox.innerHTML = `<h2>${score} / ${total}</h2><p>ඔබේ ලකුණු ප්‍රතිශතය: <strong style="color:#10b981;">${percentage}%</strong></p>`;
-
-            submitted = true;
-            document.getElementById('submitMcqBtn').style.display = 'none';
-
-            // Save to Database
-            await saveMarks({
-                studentId: currentUser.studentId,
-                name: currentUser.name,
-                grade: currentUser.grade,
-                score, total, percentage, wrongQuestions
-            });
-
+            submitted = true; document.getElementById('submitMcqBtn').style.display = 'none';
+            await saveMarks({ studentId: currentUser.studentId, name: currentUser.name, grade: currentUser.grade, score, total, percentage, wrongQuestions });
             loadMarks();
         }
 
-        // Marks Load
         async function loadMarks() {
             const marks = await getMarks(currentUser.studentId);
-            const div = document.getElementById('marksList');
-            div.innerHTML = '';
+            const div = document.getElementById('marksList'); div.innerHTML = '';
             if(marks.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම ලකුණු නැත.</p>'; return; }
-            marks.forEach(m => {
-                div.innerHTML += `
-                    <div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:10px;">
-                        <div style="display:flex; justify-content:space-between; width:100%;">
-                            <strong>${m.score} / ${m.total}</strong>
-                            <span style="color:#10b981; font-weight:bold;">${m.percentage}%</span>
-                        </div>
-                        <p style="font-size:0.8em; color:#94a3b8; margin-top:5px;">${new Date(m.createdAt).toLocaleString()}</p>
-                    </div>
-                `;
-            });
+            marks.forEach(m => { div.innerHTML += `<div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:10px;"><div style="display:flex; justify-content:space-between; width:100%;"><strong>${m.score} / ${m.total}</strong><span style="color:#10b981; font-weight:bold;">${m.percentage}%</span></div><p style="font-size:0.8em; color:#94a3b8; margin-top:5px;">${new Date(m.createdAt).toLocaleString()}</p></div>`; });
         }
 
         async function loadChat() {
@@ -271,7 +317,11 @@
             document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
             document.getElementById(tabId).classList.add('active');
             document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            if(btn) btn.classList.add('active');
+        }
+        function switchTabByName(tabId) {
+            document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
         }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
