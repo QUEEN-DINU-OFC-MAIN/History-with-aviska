@@ -19,9 +19,11 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
-// Uploads Folder හදනවා (නැත්නම් හදනවා)
+// ===== Uploads Folder හදන කොටස (Heroku Crash Fix) =====
 const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir);
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
 
 // Multer Setup (PDF/Note Upload කරන්න)
 const storage = multer.diskStorage({
@@ -30,22 +32,25 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-// Uploads Folder එක Public කරනවා (ළමයින්ට බලන්න පුළුවන් වෙන්න)
+// Uploads Folder එක Public කරනවා
 app.use('/uploads', express.static(uploadDir));
 
+// ===== MongoDB Connect =====
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register
+// ===== 1. Register =====
 app.post('/api/register', async (req, res) => {
     try {
         const { name, grade, school, contact, password, examYear } = req.body;
         if (!/^\d{10}$/.test(contact)) return res.status(400).json({ message: "දුරකථන අංකය ඉලක්කම් 10ක් විය යුතුයි!" });
         const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@#$!%*?&])[A-Za-z\d@#$!%*?&]{8,}$/;
         if (!passwordRegex.test(password)) return res.status(400).json({ message: "Password අකුරු 8ක්, ඉලක්කම් සහ @ # $ symbol එකක් තියෙන්න ඕනේ!" });
+        
         const existingUser = await User.findOne({ contact });
         if(existingUser) return res.status(400).json({ message: "මේ අංකය දැනටමත් ලියාපදිංචි වෙලා!" });
+        
         const hashedPassword = await bcrypt.hash(password, 10);
         const studentId = `STU${grade}-${Math.floor(1000 + Math.random() * 9000)}`;
         const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || 'O/L ' + new Date().getFullYear() });
@@ -54,7 +59,7 @@ app.post('/api/register', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// 2. Login
+// ===== 2. Login =====
 app.post('/api/login', async (req, res) => {
     try {
         const { contact, password, isAdmin } = req.body;
@@ -70,24 +75,25 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// 3. Profile Update
+// ===== 3. Profile Update =====
 app.put('/api/student/profile/:id', async (req, res) => {
-    try { const updated = await User.findByIdAndUpdate(req.params.id, req.body, { new: true }); res.json({ message: "Profile Updated", user: updated }); }
-    catch (error) { res.status(500).json({ message: "Error updating profile" }); }
+    try { 
+        const updated = await User.findByIdAndUpdate(req.params.id, req.body, { new: true }); 
+        res.json({ message: "Profile Updated", user: updated }); 
+    } catch (error) { res.status(500).json({ message: "Error updating profile" }); }
 });
 
-// 4. Admin: Students
+// ===== 4. Admin: Students =====
 app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ role: 'student' })); });
 app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUpdate(req.params.id, { isApproved: true }); res.json({ message: "Approved" }); });
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
-// 5. Admin: Content (File Upload + URL දෙකටම)
+// ===== 5. Admin: Content (File Upload + URL දෙකටම) =====
 app.post('/api/admin/content', upload.single('file'), async (req, res) => {
     try {
         const { grade, type, title, url } = req.body;
         let fileUrl = url;
         if(req.file) {
-            // File එකක් upload කරලා තියෙනවා නම්, ඒකේ URL එක හදනවා
             fileUrl = `/uploads/${req.file.filename}`;
         }
         await new Content({ grade, type, title, url: fileUrl }).save();
@@ -96,24 +102,24 @@ app.post('/api/admin/content', upload.single('file'), async (req, res) => {
 });
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
 
-// 6. Admin: Timetable
+// ===== 6. Admin: Timetable =====
 app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.body).save(); res.json({ message: "Timetable Added" }); });
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
 
-// 7. Admin: MCQ
+// ===== 7. Admin: MCQ =====
 app.post('/api/admin/mcq', async (req, res) => { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); });
 app.get('/api/mcq/:grade', async (req, res) => { res.json(await MCQ.find({ grade: req.params.grade })); });
 
-// 8. Chat
+// ===== 8. Chat =====
 app.post('/api/chat', async (req, res) => { await new Chat(req.body).save(); res.json({ message: "Msg Sent" }); });
 app.get('/api/chat/:grade', async (req, res) => { res.json(await Chat.find({ grade: req.params.grade }).sort({ createdAt: 1 })); });
 
-// 9. Marks
+// ===== 9. Marks =====
 app.post('/api/marks', async (req, res) => { await new Mark(req.body).save(); res.json({ message: "Marks Saved" }); });
 app.get('/api/marks/:studentId', async (req, res) => { res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/marks', async (req, res) => { res.json(await Mark.find().sort({ createdAt: -1 })); });
 
-// 10. Leaderboard
+// ===== 10. Leaderboard =====
 app.get('/api/leaderboard/:grade', async (req, res) => {
     try {
         const marks = await Mark.find({ grade: req.params.grade });
@@ -128,11 +134,14 @@ app.get('/api/leaderboard/:grade', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
-// 11. Certificate
-app.post('/api/certificate', async (req, res) => { try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); } catch (error) { res.status(500).json({ message: "Error" }); } });
+// ===== 11. Certificate =====
+app.post('/api/certificate', async (req, res) => { 
+    try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); } 
+    catch (error) { res.status(500).json({ message: "Error" }); } 
+});
 app.get('/api/certificate/:studentId', async (req, res) => { res.json(await Certificate.find({ studentId: req.params.studentId })); });
 
-// 12. Parent Login
+// ===== 12. Parent Login =====
 app.post('/api/parent/login', async (req, res) => {
     try {
         const { studentId } = req.body;
