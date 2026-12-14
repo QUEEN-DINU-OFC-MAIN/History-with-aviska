@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parent Login</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav><h1 onclick="window.location.href='/'">📚 History with Avishka</h1></nav>
+    <div class="auth-container">
+        <div class="form-box">
+            <h3>👨‍👩‍👧 Parent Login</h3>
+            <p style="text-align:center; color:#666; margin-bottom:20px;">ළමයාගේ Student ID එක ලබා දෙන්න.</p>
+            <div class="input-group"><label>Student ID:</label><input type="text" id="parentSID" placeholder="STU10-1234"></div>
+            <button class="btn-submit" onclick="parentLoginFn()">Login</button>
+            <p id="parentMsg" class="msg"></p>
+        </div>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        async function parentLoginFn() {
+            const studentId = document.getElementById('parentSID').value;
+            const res = await parentLogin({ studentId });
+            if(res.student) {
+                localStorage.setItem('parentView', JSON.stringify(res));
+                window.location.href = '/parent-dashboard';
+            } else {
+                document.getElementById('parentMsg').style.color = "red";
+                document.getElementById('parentMsg').innerText = res.message;
+            }
+        }
+    </script>
+</body>
+</html>
