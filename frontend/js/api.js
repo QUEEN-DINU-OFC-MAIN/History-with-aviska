@@ -14,6 +14,7 @@ const getLeaderboard = async (grade) => (await fetch(`${API_URL}/leaderboard/${g
 const issueCertificate = async (data) => (await fetch(`${API_URL}/certificate`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
 const getCertificates = async (studentId) => (await fetch(`${API_URL}/certificate/${studentId}`)).json();
 const parentLogin = async (data) => (await fetch(`${API_URL}/parent/login`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) })).json();
+const getNotifications = async (grade) => (await fetch(`${API_URL}/notifications/${grade}`)).json();
 
 function showLoading() {
     const loader = document.createElement('div');
