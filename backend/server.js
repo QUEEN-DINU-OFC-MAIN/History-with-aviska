@@ -2,7 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
-const path = require('path'); // <-- අලුතින් එකතු කළා
+const path = require('path');
 require('dotenv').config();
 
 const User = require('./models/User');
@@ -16,19 +16,29 @@ mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register
+// 1. Register (Phone Number 10 digits check)
 app.post('/api/register', async (req, res) => {
     try {
         const { name, grade, school, contact, password } = req.body;
+        
+        if (!/^\d{10}$/.test(contact)) {
+            return res.status(400).json({ message: "දුරකථන අංකය ඉලක්කම් 10ක් විය යුතුයි!" });
+        }
+
         const existingUser = await User.findOne({ contact });
-        if(existingUser) return res.status(400).json({ message: "Contact already exists!" });
+        if(existingUser) return res.status(400).json({ message: "මේ අංකය දැනටමත් ලියාපදිංචි වෙලා!" });
 
         const hashedPassword = await bcrypt.hash(password, 10);
         const studentId = `STU${grade}-${Math.floor(1000 + Math.random() * 9000)}`;
 
         const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword });
         await newUser.save();
-        res.status(201).json({ message: "Registered Successfully!", studentId });
+        
+        res.status(201).json({ 
+            message: "Registered Successfully!", 
+            studentId,
+            user: { studentId, name, grade, school, contact, isApproved: false, role: 'student' }
+        });
     } catch (error) {
         res.status(500).json({ message: "Server Error" });
     }
@@ -77,14 +87,11 @@ app.get('/api/content/:grade', async (req, res) => {
     res.json(contents);
 });
 
-// ===== අලුතින් එකතු කළ Frontend Serve කරන කොටස =====
+// Frontend Serve කරන්න
 app.use(express.static(path.join(__dirname, '../frontend')));
-
-// ඕනෑම අනිත් route එකකට ගියාම index.html එක පෙන්නන්න
 app.get('*', (req, res) => {
     res.sendFile(path.join(__dirname, '../frontend/index.html'));
 });
-// =================================================
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
