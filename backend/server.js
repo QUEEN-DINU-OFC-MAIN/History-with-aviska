@@ -11,6 +11,7 @@ const Timetable = require('./models/Timetable');
 const MCQ = require('./models/MCQ');
 const Chat = require('./models/Chat');
 const Mark = require('./models/Mark');
+const Certificate = require('./models/Certificate');
 
 const app = express();
 app.use(express.json());
@@ -20,23 +21,18 @@ mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register (O/L Exam Year එකතු කරලා, NIC නෑ)
+// 1. Register
 app.post('/api/register', async (req, res) => {
     try {
         const { name, grade, school, contact, password, examYear } = req.body;
         if (!/^\d{10}$/.test(contact)) return res.status(400).json({ message: "දුරකථන අංකය ඉලක්කම් 10ක් විය යුතුයි!" });
         const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@#$!%*?&])[A-Za-z\d@#$!%*?&]{8,}$/;
         if (!passwordRegex.test(password)) return res.status(400).json({ message: "Password අකුරු 8ක්, ඉලක්කම් සහ @ # $ symbol එකක් තියෙන්න ඕනේ!" });
-
         const existingUser = await User.findOne({ contact });
         if(existingUser) return res.status(400).json({ message: "මේ අංකය දැනටමත් ලියාපදිංචි වෙලා!" });
-
         const hashedPassword = await bcrypt.hash(password, 10);
         const studentId = `STU${grade}-${Math.floor(1000 + Math.random() * 9000)}`;
-        const newUser = new User({ 
-            studentId, name, grade, school, contact, password: hashedPassword, 
-            examYear: examYear || 'O/L ' + new Date().getFullYear()
-        });
+        const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || 'O/L ' + new Date().getFullYear() });
         await newUser.save();
         res.status(201).json({ message: "Registered Successfully!", studentId, user: newUser });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
@@ -60,10 +56,8 @@ app.post('/api/login', async (req, res) => {
 
 // 3. Profile Update
 app.put('/api/student/profile/:id', async (req, res) => {
-    try {
-        const updated = await User.findByIdAndUpdate(req.params.id, req.body, { new: true });
-        res.json({ message: "Profile Updated", user: updated });
-    } catch (error) { res.status(500).json({ message: "Error updating profile" }); }
+    try { const updated = await User.findByIdAndUpdate(req.params.id, req.body, { new: true }); res.json({ message: "Profile Updated", user: updated }); }
+    catch (error) { res.status(500).json({ message: "Error updating profile" }); }
 });
 
 // 4. Admin: Students
@@ -92,6 +86,40 @@ app.post('/api/marks', async (req, res) => { await new Mark(req.body).save(); re
 app.get('/api/marks/:studentId', async (req, res) => { res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/marks', async (req, res) => { res.json(await Mark.find().sort({ createdAt: -1 })); });
 
+// 10. Leaderboard (Grade wise)
+app.get('/api/leaderboard/:grade', async (req, res) => {
+    try {
+        const marks = await Mark.find({ grade: req.params.grade });
+        const studentMap = {};
+        marks.forEach(m => {
+            if(!studentMap[m.studentId]) studentMap[m.studentId] = { name: m.name, studentId: m.studentId, totalScore: 0, count: 0 };
+            studentMap[m.studentId].totalScore += m.percentage;
+            studentMap[m.studentId].count++;
+        });
+        const leaderboard = Object.values(studentMap).map(s => ({ ...s, avg: Math.round(s.totalScore / s.count) })).sort((a,b) => b.avg - a.avg);
+        res.json(leaderboard);
+    } catch (error) { res.status(500).json({ message: "Error" }); }
+});
+
+// 11. Certificate
+app.post('/api/certificate', async (req, res) => {
+    try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); }
+    catch (error) { res.status(500).json({ message: "Error" }); }
+});
+app.get('/api/certificate/:studentId', async (req, res) => { res.json(await Certificate.find({ studentId: req.params.studentId })); });
+
+// 12. Parent Login (Contact + StudentID)
+app.post('/api/parent/login', async (req, res) => {
+    try {
+        const { studentId } = req.body;
+        const student = await User.findOne({ studentId });
+        if(!student) return res.status(400).json({ message: "Student not found" });
+        const marks = await Mark.find({ studentId }).sort({ createdAt: -1 });
+        const certificates = await Certificate.find({ studentId });
+        res.json({ student, marks, certificates });
+    } catch (error) { res.status(500).json({ message: "Server Error" }); }
+});
+
 // ===== Frontend Routes =====
 const frontendPath = path.join(__dirname, '../frontend');
 app.get('/', (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
@@ -100,6 +128,8 @@ app.get('/login', (req, res) => res.sendFile(path.join(frontendPath, 'login.html
 app.get('/admin', (req, res) => res.sendFile(path.join(frontendPath, 'admin-login.html')));
 app.get('/admin-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'admin-dashboard.html')));
 app.get('/student-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'student-dashboard.html')));
+app.get('/parent-login', (req, res) => res.sendFile(path.join(frontendPath, 'parent-login.html')));
+app.get('/parent-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'parent-dashboard.html')));
 app.use(express.static(frontendPath));
 app.get('*', (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
 
