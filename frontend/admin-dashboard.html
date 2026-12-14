@@ -8,7 +8,7 @@
 </head>
 <body>
     <nav>
-        <h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1>
+        <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
         <div class="nav-links"><button onclick="logout()" style="background:#dc3545;">Logout</button></div>
     </nav>
     <div class="dashboard-layout">
@@ -44,7 +44,7 @@
     <script src="js/api.js"></script>
     <script>
         let adminUser = JSON.parse(localStorage.getItem('loggedInUser'));
-        if(!adminUser || adminUser.role !== 'admin') window.location.href = 'admin-login.html';
+        if(!adminUser || adminUser.role !== 'admin') window.location.href = '/admin';
 
         async function loadStudents() {
             const res = await fetch('/api/admin/students');
@@ -85,7 +85,7 @@
             document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
         }
-        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = 'index.html'; }
+        function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
 </body>
 </html>
