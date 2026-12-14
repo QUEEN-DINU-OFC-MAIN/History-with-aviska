@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="si">
 <head>
@@ -16,6 +17,8 @@
             <h3>Admin Panel</h3>
             <button class="active" onclick="switchTab('adminStudents', this)">👨‍🎓 Students</button>
             <button onclick="switchTab('adminAddClass', this)">➕ Add Content</button>
+            <button onclick="switchTab('adminTimetable', this)">🗓️ Timetable</button>
+            <button onclick="switchTab('adminMCQ', this)">📝 Add MCQ</button>
         </div>
         <div class="main-content">
             <div id="adminStudents" class="content-section active">
@@ -29,19 +32,36 @@
                 <h3>Add New Content</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="adminClassGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
-                    <div class="input-group"><label>Type:</label><select id="adminClassType">
-                        <option value="free_pdf">📄 Free PDF</option>
-                        <option value="paid_pdf">💎 Paid PDF</option>
-                        <option value="live">📹 Live Class</option>
-                    </select></div>
+                    <div class="input-group"><label>Type:</label><select id="adminClassType"><option value="free_pdf">📄 Free PDF</option><option value="paid_pdf">💎 Paid PDF</option><option value="live">📹 Live Class</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="adminClassTitle"></div>
                     <div class="input-group"><label>URL:</label><input type="text" id="adminClassUrl"></div>
                     <button class="btn-submit" onclick="addContent()">Add Content</button>
                 </div>
             </div>
+            <div id="adminTimetable" class="content-section">
+                <h3>Add Timetable</h3>
+                <div class="form-box" style="max-width:100%;">
+                    <div class="input-group"><label>Grade:</label><select id="ttGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Day:</label><input type="text" id="ttDay" placeholder="Monday"></div>
+                    <div class="input-group"><label>Time:</label><input type="text" id="ttTime" placeholder="7.00 PM - 8.00 PM"></div>
+                    <div class="input-group"><label>Subject/Title:</label><input type="text" id="ttSubject" placeholder="History Lesson 1"></div>
+                    <button class="btn-submit" onclick="addTimetable()">Add Timetable</button>
+                </div>
+            </div>
+            <div id="adminMCQ" class="content-section">
+                <h3>Add MCQ (5 Questions)</h3>
+                <div class="form-box" style="max-width:100%;">
+                    <div class="input-group"><label>Grade:</label><select id="mcqGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
+                    <div class="input-group"><label>Question:</label><input type="text" id="mcqQ"></div>
+                    <div class="input-group"><label>Options (comma separated):</label><input type="text" id="mcqOpts" placeholder="A, B, C, D"></div>
+                    <div class="input-group"><label>Answer:</label><input type="text" id="mcqAns"></div>
+                    <button class="btn-submit" onclick="addMCQ()">Add MCQ</button>
+                </div>
+            </div>
         </div>
     </div>
     <script src="js/api.js"></script>
+    <script src="js/translate.js"></script>
     <script>
         let adminUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!adminUser || adminUser.role !== 'admin') window.location.href = '/admin';
@@ -52,39 +72,28 @@
             const tbody = document.getElementById('adminStudentTable');
             tbody.innerHTML = '';
             students.forEach(s => {
-                tbody.innerHTML += `
-                    <tr>
-                        <td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td>
-                        <td>${s.isApproved ? '✅' : '⏳'}</td>
-                        <td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''}</td>
-                    </tr>`;
+                tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td><td>${s.isApproved ? '✅' : '⏳'}</td><td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''} <button onclick="deleteStudent('${s._id}')" class="btn-reject" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer;">Delete</button></td></tr>`;
             });
         }
-        async function approve(id) {
-            await fetch(`/api/admin/approve/${id}`, { method: 'PUT' });
-            loadStudents();
-        }
+        async function approve(id) { await fetch(`/api/admin/approve/${id}`, { method: 'PUT' }); loadStudents(); }
+        async function deleteStudent(id) { if(confirm('Delete this student?')) { await fetch(`/api/admin/student/${id}`, { method: 'DELETE' }); loadStudents(); } }
         async function addContent() {
-            const data = {
-                grade: document.getElementById('adminClassGrade').value,
-                type: document.getElementById('adminClassType').value,
-                title: document.getElementById('adminClassTitle').value,
-                url: document.getElementById('adminClassUrl').value
-            };
-            await fetch('/api/admin/content', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
-            });
-            alert('Content Added!');
-            document.getElementById('adminClassTitle').value = '';
-            document.getElementById('adminClassUrl').value = '';
+            const data = { grade: document.getElementById('adminClassGrade').value, type: document.getElementById('adminClassType').value, title: document.getElementById('adminClassTitle').value, url: document.getElementById('adminClassUrl').value };
+            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('Content Added!'); document.getElementById('adminClassTitle').value=''; document.getElementById('adminClassUrl').value='';
+        }
+        async function addTimetable() {
+            const data = { grade: document.getElementById('ttGrade').value, day: document.getElementById('ttDay').value, time: document.getElementById('ttTime').value, subject: document.getElementById('ttSubject').value };
+            await fetch('/api/admin/timetable', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('Timetable Added!'); document.getElementById('ttDay').value=''; document.getElementById('ttTime').value=''; document.getElementById('ttSubject').value='';
+        }
+        async function addMCQ() {
+            const data = { grade: document.getElementById('mcqGrade').value, question: document.getElementById('mcqQ').value, options: document.getElementById('mcqOpts').value.split(','), answer: document.getElementById('mcqAns').value };
+            await fetch('/api/admin/mcq', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('MCQ Added!'); document.getElementById('mcqQ').value=''; document.getElementById('mcqOpts').value=''; document.getElementById('mcqAns').value='';
         }
         loadStudents();
-        function switchTab(id, btn) {
-            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
-            document.getElementById(id).classList.add('active');
-            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        }
+        function switchTab(id, btn) { document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
 </body>
