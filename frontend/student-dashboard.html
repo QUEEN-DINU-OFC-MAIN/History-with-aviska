@@ -8,7 +8,7 @@
 </head>
 <body>
     <nav>
-        <h1 onclick="window.location.href='index.html'">📚 History with Avishka</h1>
+        <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
         <div class="nav-links"><button onclick="logout()" style="background:#dc3545;">Logout</button></div>
     </nav>
     <div class="dashboard-layout">
@@ -46,7 +46,7 @@
     <script src="js/api.js"></script>
     <script>
         let currentUser = JSON.parse(localStorage.getItem('loggedInUser'));
-        if(!currentUser || currentUser.role === 'admin') window.location.href = 'login.html';
+        if(!currentUser || currentUser.role === 'admin') window.location.href = '/login';
 
         document.getElementById('studentNameDisplay').innerText = currentUser.name;
         document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
@@ -97,7 +97,7 @@
         }
         function logout() {
             localStorage.removeItem('loggedInUser');
-            window.location.href = 'index.html';
+            window.location.href = '/';
         }
     </script>
 </body>
