@@ -16,13 +16,22 @@ mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register (Phone Number 10 digits check + Auto Login data)
+// 1. Register (Phone 10 digits + Password 8+ with letters, numbers, symbols)
 app.post('/api/register', async (req, res) => {
     try {
         const { name, grade, school, contact, password } = req.body;
         
+        // Phone number 10 digits check
         if (!/^\d{10}$/.test(contact)) {
             return res.status(400).json({ message: "දුරකථන අංකය ඉලක්කම් 10ක් විය යුතුයි!" });
+        }
+
+        // Password check: අඩුම තරමේ අකුරු 8ක්, අකුරු, ඉලක්කම් සහ symbol එකක් තියෙන්න ඕනේ
+        const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@#$!%*?&])[A-Za-z\d@#$!%*?&]{8,}$/;
+        if (!passwordRegex.test(password)) {
+            return res.status(400).json({ 
+                message: "Password එක අඩුම තරමේ අකුරු 8ක් විය යුතු අතර අකුරු, ඉලක්කම් සහ @ # $ වගේ symbol එකක් තියෙන්න ඕනේ!" 
+            });
         }
 
         const existingUser = await User.findOne({ contact });
@@ -87,7 +96,7 @@ app.get('/api/content/:grade', async (req, res) => {
     res.json(contents);
 });
 
-// ===== Frontend Routes (වෙනම .html නැතුව) =====
+// ===== Frontend Routes =====
 const frontendPath = path.join(__dirname, '../frontend');
 
 app.get('/', (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
@@ -97,10 +106,8 @@ app.get('/admin', (req, res) => res.sendFile(path.join(frontendPath, 'admin-logi
 app.get('/admin-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'admin-dashboard.html')));
 app.get('/student-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'student-dashboard.html')));
 
-// CSS, JS වගේ ෆයිල්ස් සර්ව් කරන්න
 app.use(express.static(frontendPath));
 
-// අනිත් ඕනෑම route එකකට index.html එක යවන්න
 app.get('*', (req, res) => {
     res.sendFile(path.join(frontendPath, 'index.html'));
 });
