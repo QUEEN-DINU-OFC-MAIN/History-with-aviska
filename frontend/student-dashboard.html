@@ -17,8 +17,6 @@
         .dark-dash nav { background: #111827; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
         .nav-right { display: flex; align-items: center; gap: 12px; }
         .profile-pic { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #3b82f6; cursor: pointer; }
-        
-        /* Notification Bell */
         .notif-bell { position: relative; cursor: pointer; font-size: 1.3em; }
         .notif-badge { position: absolute; top: -5px; right: -8px; background: #ef4444; color: white; font-size: 0.6em; padding: 2px 6px; border-radius: 50%; }
         .notif-dropdown { position: absolute; top: 50px; right: 20px; width: 300px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); display: none; z-index: 2000; max-height: 400px; overflow-y: auto; }
@@ -27,7 +25,6 @@
         .notif-item:hover { background: #334155; }
         .notif-item h4 { color: #3b82f6; font-size: 0.9em; margin-bottom: 3px; }
         .notif-item p { color: #94a3b8; font-size: 0.8em; }
-        
         .mode-toggle { background: none; border: 1px solid #3b82f6; color: #3b82f6; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.9em; }
         
         .dashboard-layout { display: block; padding-bottom: 80px; }
@@ -83,11 +80,8 @@
         <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
         <div class="nav-right">
             <button class="mode-toggle" onclick="toggleMode()" id="modeBtn">🌙 Dark</button>
-            
-            <!-- Notification Bell -->
             <span class="notif-bell" onclick="toggleNotifDropdown()">🔔<span class="notif-badge" id="notifCount">0</span></span>
             <div class="notif-dropdown" id="notifDropdown"></div>
-            
             <img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Profile" class="profile-pic" id="navProfilePic" onclick="switchTabByName('profileTab')">
             <button onclick="logout()" style="background:#dc2626; border:none; color:white; padding:8px 15px; border-radius:5px; cursor:pointer;">Logout</button>
         </div>
@@ -115,8 +109,11 @@
             </div>
 
             <div id="pdfTab" class="content-section"><h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF Files</h3><div class="dashboard-grid" id="pdfGrid"></div></div>
+            
             <div id="shortNoteTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📝 Short Notes</h3><div class="dashboard-grid" id="shortNoteGrid"></div></div>
+            
             <div id="liveClassTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3><div id="liveGrid"></div></div>
+            
             <div id="timetableTab" class="content-section"><h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3><div id="timetableList"></div></div>
 
             <div id="mcqTab" class="content-section">
@@ -127,9 +124,19 @@
             </div>
 
             <div id="marksTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📊 My MCQ Marks</h3><div id="marksList"></div></div>
+            
             <div id="leaderboardTab" class="content-section"><h3 style="margin-bottom:15px; color:#f59e0b;">🏆 Leaderboard</h3><div id="leaderboardList"></div></div>
-            <div id="certificateTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📜 My Certificate</h3><div id="certificateList"></div><button class="btn-submit" onclick="generateCertificate()" style="margin-top:15px; background:#10b981;">Generate Certificate</button></div>
-            <div id="chatTab" class="content-section"><h3 style="margin-bottom:15px; color:#3b82f6;">💬 Grade Chat</h3><div class="chat-box"><div class="chat-messages" id="chatMessages"></div><div class="chat-input"><input type="text" id="chatInput" placeholder="Type message..."><button onclick="sendChatMessage()">Send</button></div></div></div>
+            
+            <div id="certificateTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📜 My Certificate</h3>
+                <div id="certificateList"></div>
+                <button class="btn-submit" onclick="generateCertificate()" style="margin-top:15px; background:#10b981;">Generate Certificate</button>
+            </div>
+
+            <div id="chatTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#3b82f6;">💬 Grade Chat</h3>
+                <div class="chat-box"><div class="chat-messages" id="chatMessages"></div><div class="chat-input"><input type="text" id="chatInput" placeholder="Type message..."><button onclick="sendChatMessage()">Send</button></div></div>
+            </div>
 
             <div id="profileTab" class="content-section">
                 <div class="profile-card">
@@ -208,7 +215,6 @@
         function toggleMode() { document.body.classList.toggle('light-mode'); const isLight = document.body.classList.contains('light-mode'); document.getElementById('modeBtn').innerText = isLight ? '☀️ Light' : '🌙 Dark'; localStorage.setItem('theme', isLight ? 'light' : 'dark'); }
         if(localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); document.getElementById('modeBtn').innerText = '☀️ Light'; }
 
-        // Notification Dropdown
         async function loadNotifications() {
             const notifs = await getNotifications(currentUser.grade);
             const dropdown = document.getElementById('notifDropdown');
@@ -242,11 +248,28 @@
             const contents = await getContent(currentUser.grade);
             let pdfGrid = document.getElementById('pdfGrid'), shortNoteGrid = document.getElementById('shortNoteGrid'), liveGrid = document.getElementById('liveGrid');
             pdfGrid.innerHTML=''; shortNoteGrid.innerHTML=''; liveGrid.innerHTML='';
+            
             contents.forEach(c => {
-                if(c.type === 'free_pdf' || c.type === 'paid_pdf') { const isPaid = c.type === 'paid_pdf', isLocked = isPaid && !currentUser.isApproved; pdfGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#2563eb'}"><h4>📄 ${c.title} ${isPaid?'<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>':'<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} PDF</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'};">${isLocked?'Locked':'View PDF'}</button></div>`; }
-                if(c.type === 'free_note' || c.type === 'paid_note') { const isPaid = c.type === 'paid_note', isLocked = isPaid && !currentUser.isApproved; shortNoteGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#10b981'}"><h4>📝 ${c.title} ${isPaid?'<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>':'<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>'} ${isLocked?'🔒':''}</h4><p>${isPaid?'Premium':'Free'} Short Note</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'View Note'}</button></div>`; }
-                if(c.type === 'free_live') { liveGrid.innerHTML += `<div class="card" style="border-left-color:#10b981;"><h4>📹 ${c.title} <span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span></h4><p>Free Live Class</p><button class="btn" onclick="window.open('${c.url}', '_blank')" style="background:#10b981;">Join Class</button></div>`; }
-                if(c.type === 'paid_live' || c.type === 'live') { const isLocked = !currentUser.isApproved; liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#dc2626;"><h4>📹 ${c.title} <span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span> ${isLocked?'🔒':''}</h4><p>Premium Live Class</p><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'};">${isLocked?'Locked':'Join Class'}</button></div>`; }
+                // PDF (Title එක විතරක් + Free/Premium Badge)
+                if(c.type === 'free_pdf' || c.type === 'paid_pdf') { 
+                    const isPaid = c.type === 'paid_pdf', isLocked = isPaid && !currentUser.isApproved; 
+                    const badge = isPaid ? '<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>' : '<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>';
+                    pdfGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#2563eb'}"><h4>📄 ${c.title} ${badge} ${isLocked?'🔒':''}</h4><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#2563eb'}; margin-top:10px;">${isLocked?'Locked':'View PDF'}</button></div>`; 
+                }
+                // Short Note (Title එක විතරක් + Free/Premium Badge)
+                if(c.type === 'free_note' || c.type === 'paid_note') { 
+                    const isPaid = c.type === 'paid_note', isLocked = isPaid && !currentUser.isApproved; 
+                    const badge = isPaid ? '<span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span>' : '<span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span>';
+                    shortNoteGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:${isPaid?'#dc2626':'#10b981'}"><h4>📝 ${c.title} ${badge} ${isLocked?'🔒':''}</h4><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'}; margin-top:10px;">${isLocked?'Locked':'View Note'}</button></div>`; 
+                }
+                // Live Class
+                if(c.type === 'free_live') { 
+                    liveGrid.innerHTML += `<div class="card" style="border-left-color:#10b981;"><h4>📹 ${c.title} <span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span></h4><button class="btn" onclick="window.open('${c.url}', '_blank')" style="background:#10b981; margin-top:10px;">Join Class</button></div>`; 
+                }
+                if(c.type === 'paid_live' || c.type === 'live') { 
+                    const isLocked = !currentUser.isApproved; 
+                    liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#dc2626;"><h4>📹 ${c.title} <span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span> ${isLocked?'🔒':''}</h4><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'}; margin-top:10px;">${isLocked?'Locked':'Join Class'}</button></div>`; 
+                }
             });
             if(pdfGrid.innerHTML==='') pdfGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම PDF එකතු කර නැත.</p>';
             if(shortNoteGrid.innerHTML==='') shortNoteGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Short Notes එකතු කර නැත.</p>';
@@ -306,7 +329,7 @@
         async function loadMarks() {
             const marks = await getMarks(currentUser.studentId); const div = document.getElementById('marksList'); div.innerHTML = '';
             if(marks.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම ලකුණු නැත.</p>'; return; }
-            marks.forEach(m => { div.innerHTML += `<div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:10px;"><div style="display:flex; justify-content:space-between; width:100%;"><strong>${m.score} / ${m.total}</strong><span style="color:#10b981; font-weight:bold;">${m.percentage}%</span></div><p style="font-size:0.8em; color:#94a3b8; margin-top:5px;">${new Date(m.createdAt).toLocaleString()}</p></div>`; });
+            marks.forEach(m => { div.innerHTML += `<div class="stat-card" style="flex-direction:column; align-items: flex-start; margin-bottom:10px;"><div style="display:flex; justify-content:space-between; width:100%;"><strong>${m.score} / ${m.total}</strong><span style="color:#10b981; font-weight:bold;">${m.percentage}%</span></div><p style="font-size:0.8em; color:#94a3b8; margin-top:5px;">${new Date(m.createdAt).toLocaleString()}</p></div>`; });
         }
 
         async function loadLeaderboard() {
@@ -347,4 +370,4 @@
         initDashboard();
     </script>
 </body>
-</html>
+    </html>
