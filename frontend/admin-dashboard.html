@@ -5,6 +5,27 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard</title>
     <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Tab Content Hide/Show */
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        
+        /* File Upload Input Style */
+        .file-upload-box {
+            border: 2px dashed #3b82f6;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            background: #f8fafc;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+        .file-upload-box input[type="file"] { display: none; }
+        .file-upload-box label { cursor: pointer; color: #2563eb; font-weight: bold; display: block; }
+        
+        /* Admin Table Scroll */
+        .table-responsive { overflow-x: auto; }
+    </style>
 </head>
 <body>
     <nav>
@@ -23,42 +44,64 @@
             <button onclick="switchTab('adminMarks', this)">📊 Student Marks</button>
         </div>
         <div class="main-content">
+            
+            <!-- 1. STUDENTS TAB -->
             <div id="adminStudents" class="content-section active">
                 <h3>Student Approvals</h3>
-                <table class="admin-table">
-                    <thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Contact</th><th>Status</th><th>Action</th></tr></thead>
-                    <tbody id="adminStudentTable"></tbody>
-                </table>
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Contact</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="adminStudentTable"></tbody>
+                    </table>
+                </div>
             </div>
+            
+            <!-- 2. ADD PDF TAB -->
             <div id="adminAddPDF" class="content-section">
-                <h3>Add New PDF</h3>
+                <h3>Add New PDF File</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="pdfGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
                     <div class="input-group"><label>Type:</label><select id="pdfType"><option value="free_pdf">📄 Free PDF</option><option value="paid_pdf">💎 Paid PDF</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="pdfTitle"></div>
-                    <div class="input-group"><label>URL:</label><input type="text" id="pdfUrl"></div>
+                    
+                    <div class="file-upload-box">
+                        <input type="file" id="pdfFile" accept=".pdf">
+                        <label for="pdfFile">📤 Click to Upload PDF File</label>
+                        <p id="pdfFileName" style="font-size:0.8em; color:#666; margin-top:5px;"></p>
+                    </div>
                     <button class="btn-submit" onclick="addPDF()">Add PDF</button>
                 </div>
             </div>
+
+            <!-- 3. ADD SHORT NOTE TAB -->
             <div id="adminAddShortNote" class="content-section">
                 <h3>Add New Short Note</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="noteGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
                     <div class="input-group"><label>Type:</label><select id="noteType"><option value="free_note">📝 Free Short Note</option><option value="paid_note">💎 Paid Short Note</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="noteTitle"></div>
-                    <div class="input-group"><label>URL:</label><input type="text" id="noteUrl"></div>
+                    
+                    <div class="file-upload-box">
+                        <input type="file" id="noteFile" accept=".pdf,.doc,.docx,.jpg,.png">
+                        <label for="noteFile">📤 Click to Upload Short Note</label>
+                        <p id="noteFileName" style="font-size:0.8em; color:#666; margin-top:5px;"></p>
+                    </div>
                     <button class="btn-submit" onclick="addShortNote()">Add Short Note</button>
                 </div>
             </div>
+
+            <!-- 4. ADD LIVE CLASS TAB -->
             <div id="adminAddLive" class="content-section">
                 <h3>Add Live Class</h3>
                 <div class="form-box" style="max-width:100%;">
                     <div class="input-group"><label>Grade:</label><select id="liveGrade"><option value="9">9</option><option value="10">10</option><option value="11">11</option></select></div>
                     <div class="input-group"><label>Title:</label><input type="text" id="liveTitle"></div>
-                    <div class="input-group"><label>URL:</label><input type="text" id="liveUrl"></div>
+                    <div class="input-group"><label>URL (Zoom / YouTube):</label><input type="text" id="liveUrl"></div>
                     <button class="btn-submit" onclick="addLive()">Add Live Class</button>
                 </div>
             </div>
+
+            <!-- 5. TIMETABLE TAB -->
             <div id="adminTimetable" class="content-section">
                 <h3>Add Timetable</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -69,6 +112,8 @@
                     <button class="btn-submit" onclick="addTimetable()">Add Timetable</button>
                 </div>
             </div>
+
+            <!-- 6. MCQ TAB -->
             <div id="adminMCQ" class="content-section">
                 <h3>Add MCQ</h3>
                 <div class="form-box" style="max-width:100%;">
@@ -79,17 +124,29 @@
                     <button class="btn-submit" onclick="addMCQ()">Add MCQ</button>
                 </div>
             </div>
+
+            <!-- 7. STUDENT MARKS TAB -->
             <div id="adminMarks" class="content-section">
                 <h3>Student MCQ Marks</h3>
                 <div id="adminMarksList"></div>
             </div>
+            
         </div>
     </div>
+
     <script src="js/api.js"></script>
     <script src="js/translate.js"></script>
     <script>
         let adminUser = JSON.parse(localStorage.getItem('loggedInUser'));
         if(!adminUser || adminUser.role !== 'admin') window.location.href = '/admin';
+
+        // File Name පෙන්නන function
+        document.getElementById('pdfFile').addEventListener('change', function() {
+            document.getElementById('pdfFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : "";
+        });
+        document.getElementById('noteFile').addEventListener('change', function() {
+            document.getElementById('noteFileName').innerText = this.files[0] ? "Selected: " + this.files[0].name : "";
+        });
 
         async function loadStudents() {
             const res = await fetch('/api/admin/students');
@@ -97,18 +154,70 @@
             const tbody = document.getElementById('adminStudentTable');
             tbody.innerHTML = '';
             students.forEach(s => {
-                tbody.innerHTML += `<tr><td>${s.studentId}</td><td>${s.name}</td><td>Grade ${s.grade}</td><td>${s.contact}</td><td>${s.isApproved ? '✅' : '⏳'}</td><td>${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''} <button onclick="deleteStudent('${s._id}')" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer;">Delete</button></td></tr>`;
+                tbody.innerHTML += `<tr>
+                    <td>${s.studentId}</td>
+                    <td>${s.name}</td>
+                    <td>Grade ${s.grade}</td>
+                    <td>${s.contact}</td>
+                    <td>${s.isApproved ? '✅' : '⏳'}</td>
+                    <td>
+                        ${!s.isApproved ? `<button onclick="approve('${s._id}')" class="btn-approve">Approve</button>` : ''}
+                        <button onclick="deleteStudent('${s._id}')" style="background:#dc2626; color:white; border:none; padding:5px 10px; border-radius:3px; cursor:pointer; margin-top:5px;">Delete</button>
+                    </td>
+                </tr>`;
             });
         }
         async function approve(id) { await fetch(`/api/admin/approve/${id}`, { method: 'PUT' }); loadStudents(); }
         async function deleteStudent(id) { if(confirm('Delete this student?')) { await fetch(`/api/admin/student/${id}`, { method: 'DELETE' }); loadStudents(); } }
-        async function addPDF() { const data = { grade: document.getElementById('pdfGrade').value, type: document.getElementById('pdfType').value, title: document.getElementById('pdfTitle').value, url: document.getElementById('pdfUrl').value }; await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('PDF Added!'); document.getElementById('pdfTitle').value=''; document.getElementById('pdfUrl').value=''; }
-        async function addShortNote() { const data = { grade: document.getElementById('noteGrade').value, type: document.getElementById('noteType').value, title: document.getElementById('noteTitle').value, url: document.getElementById('noteUrl').value }; await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('Short Note Added!'); document.getElementById('noteTitle').value=''; document.getElementById('noteUrl').value=''; }
-        async function addLive() { const data = { grade: document.getElementById('liveGrade').value, type: 'live', title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value }; await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value=''; }
-        async function addTimetable() { const data = { grade: document.getElementById('ttGrade').value, day: document.getElementById('ttDay').value, time: document.getElementById('ttTime').value, subject: document.getElementById('ttSubject').value }; await fetch('/api/admin/timetable', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('Timetable Added!'); document.getElementById('ttDay').value=''; document.getElementById('ttTime').value=''; document.getElementById('ttSubject').value=''; }
-        async function addMCQ() { const data = { grade: document.getElementById('mcqGrade').value, question: document.getElementById('mcqQ').value, options: document.getElementById('mcqOpts').value.split(','), answer: document.getElementById('mcqAns').value }; await fetch('/api/admin/mcq', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) }); alert('MCQ Added!'); document.getElementById('mcqQ').value=''; document.getElementById('mcqOpts').value=''; document.getElementById('mcqAns').value=''; }
 
-        // Admin: Marks Load
+        async function addPDF() {
+            const fileInput = document.getElementById('pdfFile');
+            const formData = new FormData();
+            formData.append('grade', document.getElementById('pdfGrade').value);
+            formData.append('type', document.getElementById('pdfType').value);
+            formData.append('title', document.getElementById('pdfTitle').value);
+            if(fileInput.files[0]) formData.append('file', fileInput.files[0]);
+
+            await fetch('/api/admin/content', { method: 'POST', body: formData });
+            alert('PDF Added!'); 
+            document.getElementById('pdfTitle').value=''; 
+            fileInput.value=''; 
+            document.getElementById('pdfFileName').innerText='';
+        }
+
+        async function addShortNote() {
+            const fileInput = document.getElementById('noteFile');
+            const formData = new FormData();
+            formData.append('grade', document.getElementById('noteGrade').value);
+            formData.append('type', document.getElementById('noteType').value);
+            formData.append('title', document.getElementById('noteTitle').value);
+            if(fileInput.files[0]) formData.append('file', fileInput.files[0]);
+
+            await fetch('/api/admin/content', { method: 'POST', body: formData });
+            alert('Short Note Added!'); 
+            document.getElementById('noteTitle').value=''; 
+            fileInput.value=''; 
+            document.getElementById('noteFileName').innerText='';
+        }
+
+        async function addLive() {
+            const data = { grade: document.getElementById('liveGrade').value, type: 'live', title: document.getElementById('liveTitle').value, url: document.getElementById('liveUrl').value };
+            await fetch('/api/admin/content', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('Live Class Added!'); document.getElementById('liveTitle').value=''; document.getElementById('liveUrl').value='';
+        }
+
+        async function addTimetable() {
+            const data = { grade: document.getElementById('ttGrade').value, day: document.getElementById('ttDay').value, time: document.getElementById('ttTime').value, subject: document.getElementById('ttSubject').value };
+            await fetch('/api/admin/timetable', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('Timetable Added!'); document.getElementById('ttDay').value=''; document.getElementById('ttTime').value=''; document.getElementById('ttSubject').value='';
+        }
+
+        async function addMCQ() {
+            const data = { grade: document.getElementById('mcqGrade').value, question: document.getElementById('mcqQ').value, options: document.getElementById('mcqOpts').value.split(','), answer: document.getElementById('mcqAns').value };
+            await fetch('/api/admin/mcq', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(data) });
+            alert('MCQ Added!'); document.getElementById('mcqQ').value=''; document.getElementById('mcqOpts').value=''; document.getElementById('mcqAns').value='';
+        }
+
         async function loadAllMarks() {
             const marks = await getAllMarks();
             const div = document.getElementById('adminMarksList');
@@ -129,7 +238,13 @@
         }
 
         loadStudents(); loadAllMarks();
-        function switchTab(id, btn) { document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); btn.classList.add('active'); }
+
+        function switchTab(id, btn) { 
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active')); 
+            document.getElementById(id).classList.add('active'); 
+            document.querySelectorAll('.sidebar button').forEach(b => b.classList.remove('active')); 
+            btn.classList.add('active'); 
+        }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
     </script>
 </body>
