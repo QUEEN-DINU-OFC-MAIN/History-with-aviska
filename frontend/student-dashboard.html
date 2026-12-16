@@ -8,6 +8,13 @@
     <link rel="stylesheet" href="css/snow.css">
     <style>
         body.dark-dash { background: #0a0e17; color: #fff; }
+        body.light-mode { background: #f4f7f6; color: #333; }
+        body.light-mode .stat-card, body.light-mode .welcome-banner, body.light-mode .mcq-card, body.light-mode .profile-card, body.light-mode .card, body.light-mode .month-card { background: #fff; border-color: #ddd; color: #333; }
+        body.light-mode .stat-info h3, body.light-mode .welcome-banner h2, body.light-mode .card h4, body.light-mode .month-card h4 { color: #333; }
+        body.light-mode .bottom-nav { background: #fff; border-top-color: #ddd; }
+        body.light-mode .bottom-nav button { color: #666; }
+        body.light-mode .bottom-nav button.active { color: #2563eb; }
+        
         .dark-dash nav { background: #111827; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
         .nav-right { display: flex; align-items: center; gap: 12px; }
         .avatar-circle { width: 40px; height: 40px; border-radius: 50%; background: #3b82f6; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2em; color: white; cursor: pointer; overflow: hidden; border: 2px solid #3b82f6; }
@@ -21,9 +28,11 @@
         .notif-item h4 { color: #3b82f6; font-size: 0.9em; }
         .notif-item p { color: #94a3b8; font-size: 0.8em; }
         .mode-toggle { background: none; border: 1px solid #3b82f6; color: #3b82f6; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.9em; }
+        
         .dashboard-layout { display: block; padding-bottom: 80px; }
         .welcome-banner { background: linear-gradient(135deg, #111827 0%, #1e293b 100%); padding: 25px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #1e293b; }
-        .welcome-banner h2 { font-size: 1.6em; color: #fff; }
+        .welcome-banner p { color: #94a3b8; font-size: 0.9em; }
+        .welcome-banner h2 { font-size: 1.6em; margin-top: 5px; color: #fff; }
         .welcome-banner h2 span { color: #3b82f6; }
         .stat-cards { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 20px; }
         .stat-card { background: #111827; padding: 20px; border-radius: 15px; display: flex; align-items: center; gap: 15px; border: 1px solid #1e293b; }
@@ -36,7 +45,7 @@
         .content-section { display: none; }
         .content-section.active { display: block; animation: fadeInUp 0.5s ease-out; }
         
-        /* Calendar Styles */
+        /* Calendar */
         .calendar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 10px; margin-top: 20px; }
         .month-card { background: #111827; padding: 15px; border-radius: 12px; text-align: center; border: 2px solid #1e293b; cursor: pointer; transition: 0.3s; position: relative; }
         .month-card:hover { border-color: #3b82f6; transform: translateY(-3px); }
@@ -46,20 +55,41 @@
         .month-card p { font-size: 0.75em; color: #94a3b8; }
         .month-card .lock-icon { position: absolute; top: 8px; right: 8px; font-size: 1.2em; }
         
-        /* Profile */
         .profile-card { background: #111827; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #1e293b; }
         .profile-card h3 { color: #10b981; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
         .profile-input-group { margin-bottom: 15px; }
         .profile-input-group label { display: block; color: #cbd5e1; margin-bottom: 5px; font-size: 0.9em; }
         .profile-input-group input, .profile-input-group select { width: 100%; padding: 12px; background: #0a0e17; border: 1px solid #334155; border-radius: 10px; color: #fff; font-size: 1em; }
-        .profile-input-group input:disabled, .profile-input-group select:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+        .profile-input-group input:disabled { background: #1e293b; color: #64748b; cursor: not-allowed; }
+        .save-profile-btn { background: #10b981; color: white; border: none; padding: 12px 30px; border-radius: 30px; font-weight: bold; cursor: pointer; display: block; margin-left: auto; margin-top: 20px; }
+        
+        .mcq-card { background: #111827; padding: 20px; border-radius: 15px; margin-bottom: 15px; border: 1px solid #1e293b; }
+        .mcq-card p.q-text { font-weight: bold; margin-bottom: 12px; color: #fff; }
+        .mcq-option { display: block; margin: 8px 0; padding: 10px; border-radius: 8px; background: #1e293b; cursor: pointer; transition: 0.2s; color: #cbd5e1; }
+        .mcq-option:hover { background: #334155; }
+        .mcq-option input { margin-right: 10px; }
+        .correct-ans { background: rgba(16, 185, 129, 0.2) !important; border: 1px solid #10b981; color: #10b981 !important; }
+        .wrong-ans { background: rgba(239, 68, 68, 0.2) !important; border: 1px solid #ef4444; color: #ef4444 !important; }
+        .result-box { background: #1e293b; padding: 20px; border-radius: 15px; text-align: center; margin-top: 20px; display: none; }
+        .result-box h2 { color: #3b82f6; font-size: 2em; }
+        .result-box p { color: #94a3b8; margin-top: 5px; }
+        #timerBox { position: fixed; top: 80px; right: 20px; background: #1e293b; padding: 12px 20px; border-radius: 10px; font-weight: bold; font-size: 1.2em; color: #3b82f6; z-index: 9999; display: none; }
+        #timerBox.low-time { background: #7f1d1d; color: #fca5a5; animation: blink 1s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.5} }
         
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1e293b; display: flex; justify-content: space-around; padding: 10px 0; z-index: 1000; }
         .bottom-nav button { background: none; border: none; color: #64748b; display: flex; flex-direction: column; align-items: center; font-size: 0.65em; gap: 5px; cursor: pointer; transition: 0.3s; width: 12%; }
         .bottom-nav button span.icon { font-size: 1.3em; }
         .bottom-nav button.active { color: #3b82f6; font-weight: bold; }
         
-        /* Payment Modal */
+        .chat-box { background: #111827; border: 1px solid #1e293b; border-radius: 10px; height: 350px; display: flex; flex-direction: column; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg-bubble { background: #1e293b; padding: 10px 15px; border-radius: 10px; max-width: 80%; align-self: flex-start; color: #fff; }
+        .msg-bubble.my-msg { background: #2563eb; align-self: flex-end; }
+        .chat-input { display: flex; padding: 10px; background: #1e293b; border-radius: 0 0 10px 10px; }
+        .chat-input input { flex: 1; padding: 10px; border: none; border-radius: 20px; margin-right: 10px; background: #0a0e17; color: #fff; }
+        .chat-input button { background: #3b82f6; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; }
+        
         .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index: 9999; display: none; justify-content: center; align-items: center; }
         .modal-overlay.active { display: flex; }
         .modal-box { background: #1e293b; padding: 25px; border-radius: 15px; width: 90%; max-width: 450px; color: #fff; }
@@ -104,7 +134,7 @@
                 <div class="calendar-grid" id="calendarGrid"></div>
             </div>
 
-            <!-- MONTH DETAIL (එක මාසෙක් ඇතුලට) -->
+            <!-- MONTH DETAIL -->
             <div id="monthDetailTab" class="content-section">
                 <button onclick="switchTabByName('calendarTab')" style="background:#334155; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; margin-bottom:15px;">⬅️ Back to Calendar</button>
                 <div id="monthDetailContent"></div>
@@ -116,10 +146,65 @@
                 <div id="paidContentList"></div>
             </div>
 
-            <!-- PDF TAB (Free & Paid) -->
-            <div id="pdfTab" class="content-section"><h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF Files</h3><div class="dashboard-grid" id="pdfGrid"></div></div>
-            <div id="shortNoteTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📝 Short Notes</h3><div class="dashboard-grid" id="shortNoteGrid"></div></div>
-            <div id="liveClassTab" class="content-section"><h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3><div id="liveGrid"></div></div>
+            <!-- PDF TAB -->
+            <div id="pdfTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#3b82f6;">📄 PDF Files</h3>
+                <div class="dashboard-grid" id="pdfGrid"></div>
+            </div>
+
+            <!-- SHORT NOTE TAB -->
+            <div id="shortNoteTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📝 Short Notes</h3>
+                <div class="dashboard-grid" id="shortNoteGrid"></div>
+            </div>
+
+            <!-- LIVE CLASS TAB -->
+            <div id="liveClassTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📹 Live Class Links</h3>
+                <div id="liveGrid"></div>
+            </div>
+
+            <!-- TIMETABLE TAB -->
+            <div id="timetableTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#f59e0b;">🗓️ Class Time Table</h3>
+                <div id="timetableList"></div>
+            </div>
+
+            <!-- MCQ TAB -->
+            <div id="mcqTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#ef4444;">📝 Weekly MCQ (1 Hour)</h3>
+                <div id="mcqList"></div>
+                <button id="submitMcqBtn" class="btn-submit" style="margin-top:20px; background:#2563eb;" onclick="submitMCQ()">Submit Answers</button>
+                <div id="mcqResult" class="result-box"></div>
+            </div>
+
+            <!-- MARKS TAB -->
+            <div id="marksTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📊 My MCQ Marks</h3>
+                <div id="marksList"></div>
+            </div>
+
+            <!-- LEADERBOARD TAB -->
+            <div id="leaderboardTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#f59e0b;">🏆 Leaderboard</h3>
+                <div id="leaderboardList"></div>
+            </div>
+
+            <!-- CERTIFICATE TAB -->
+            <div id="certificateTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#10b981;">📜 My Certificate</h3>
+                <div id="certificateList"></div>
+                <button class="btn-submit" onclick="generateCertificate()" style="margin-top:15px; background:#10b981;">Generate Certificate</button>
+            </div>
+
+            <!-- CHAT TAB -->
+            <div id="chatTab" class="content-section">
+                <h3 style="margin-bottom:15px; color:#3b82f6;">💬 Grade Chat</h3>
+                <div class="chat-box">
+                    <div class="chat-messages" id="chatMessages"></div>
+                    <div class="chat-input"><input type="text" id="chatInput" placeholder="Type message..."><button onclick="sendChatMessage()">Send</button></div>
+                </div>
+            </div>
 
             <!-- PROFILE TAB -->
             <div id="profileTab" class="content-section">
@@ -137,7 +222,7 @@
                     <div class="profile-input-group"><label>WhatsApp</label><input type="text" id="pWhatsApp"></div>
                     <div class="profile-input-group"><label>Address</label><input type="text" id="pAddress"></div>
                 </div>
-                <button onclick="saveProfile()" style="background:#10b981; color:white; border:none; padding:12px 30px; border-radius:30px; font-weight:bold; cursor:pointer; display:block; margin-left:auto;">Save changes</button>
+                <button class="save-profile-btn" onclick="saveProfile()">Save changes</button>
             </div>
         </div>
     </div>
@@ -162,6 +247,12 @@
         <button onclick="switchTab('pdfTab', this)"><span class="icon">📄</span>PDF</button>
         <button onclick="switchTab('shortNoteTab', this)"><span class="icon">📝</span>Notes</button>
         <button onclick="switchTab('liveClassTab', this)"><span class="icon">📹</span>Live</button>
+        <button onclick="switchTab('timetableTab', this)"><span class="icon">🗓️</span>Time</button>
+        <button onclick="switchTab('mcqTab', this)"><span class="icon">📝</span>MCQ</button>
+        <button onclick="switchTab('marksTab', this)"><span class="icon">📊</span>Marks</button>
+        <button onclick="switchTab('leaderboardTab', this)"><span class="icon">🏆</span>Rank</button>
+        <button onclick="switchTab('certificateTab', this)"><span class="icon">📜</span>Cert</button>
+        <button onclick="switchTab('chatTab', this)"><span class="icon">💬</span>Chat</button>
         <button onclick="switchTab('profileTab', this)"><span class="icon">👤</span>Profile</button>
     </div>
 
@@ -174,7 +265,6 @@
 
         const months = ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'];
         const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        let selectedMonth = '';
 
         async function refreshUserStatus() {
             try { const res = await fetch(`/api/student/${currentUser._id}`); if(res.ok) { currentUser = await res.json(); localStorage.setItem('loggedInUser', JSON.stringify(currentUser)); } } catch(e) {}
@@ -184,8 +274,6 @@
             await refreshUserStatus();
             document.getElementById('studentNameDisplay').innerText = currentUser.name;
             document.getElementById('studentIdDisplay').innerText = currentUser.studentId;
-            
-            // Avatar
             const avatar = document.getElementById('navAvatar');
             if(currentUser.profilePic) { avatar.innerHTML = `<img src="${currentUser.profilePic}">`; }
             else { avatar.innerText = currentUser.name ? currentUser.name.charAt(0).toUpperCase() : 'S'; }
@@ -193,7 +281,7 @@
             loadProfileFields();
             loadCalendar();
             loadPaidContent();
-            loadContent(); loadNotifications();
+            loadContent(); loadTimetable(); loadMCQ(); loadMarks(); loadLeaderboard(); loadCertificates(); loadChat(); loadNotifications();
         }
 
         // ===== Calendar =====
@@ -207,25 +295,15 @@
         }
 
         async function openMonth(month) {
-            selectedMonth = month;
             const isUnlocked = (currentUser.paidMonths || []).includes(month);
             switchTabByName('monthDetailTab');
-            
             const div = document.getElementById('monthDetailContent');
             const monthName = monthNames[months.indexOf(month)];
             
             if(!isUnlocked) {
-                div.innerHTML = `
-                    <div class="stat-card" style="flex-direction:column; align-items:center; padding:30px;">
-                        <div style="font-size:3em; margin-bottom:15px;">🔒</div>
-                        <h3 style="color:#dc2626;">Pay for ${monthName} 2026 to unlock</h3>
-                        <p style="color:#94a3b8; text-align:center; margin:10px 0;">ගෙවීම් කර Slip එක Upload කරන්න. Admin අනුමත කළ පසු මෙම මාසයේ පන්ති, PDF, Short Notes සහ Live Class Links පෙනෙනවා.</p>
-                        <button onclick="openPaymentModal('${month}')" style="background:#dc2626; color:white; border:none; padding:12px 25px; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:10px;">📤 Upload Payment Slip</button>
-                    </div>`;
+                div.innerHTML = `<div class="stat-card" style="flex-direction:column; align-items:center; padding:30px;"><div style="font-size:3em; margin-bottom:15px;">🔒</div><h3 style="color:#dc2626;">Pay for ${monthName} 2026 to unlock</h3><p style="color:#94a3b8; text-align:center; margin:10px 0;">ගෙවීම් කර Slip එක Upload කරන්න. Admin අනුමත කළ පසු මෙම මාසයේ පන්ති, PDF, Short Notes සහ Live Class Links පෙනෙනවා.</p><button onclick="openPaymentModal('${month}')" style="background:#dc2626; color:white; border:none; padding:12px 25px; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:10px;">📤 Upload Payment Slip</button></div>`;
                 return;
             }
-            
-            // Unlocked - අදාල මාසෙට Content පෙන්නන්න (මේකෙදි අපි Content එකේ month field එකක් නැති නිසා, හැම Content එකක්ම පෙන්නනවා; පස්සේ month field එකක් දාන්න පුළුවන්)
             const contents = await getContent(currentUser.grade);
             div.innerHTML = `<h3 style="color:#10b981; margin-bottom:15px;">✅ ${monthName} 2026 - Unlocked Content</h3>`;
             contents.forEach(c => {
@@ -253,14 +331,13 @@
             formData.append('reference', document.getElementById('slipRef').value);
             formData.append('note', document.getElementById('slipNote').value);
             if(fileInput.files[0]) formData.append('slip', fileInput.files[0]);
-            
             const res = await submitPayment(formData);
             alert(res.message || 'Payment submitted!');
             closePaymentModal();
             loadCalendar();
         }
 
-        // ===== Paid Tab =====
+        // ===== Paid Content =====
         async function loadPaidContent() {
             const div = document.getElementById('paidContentList');
             const contents = await getContent(currentUser.grade);
@@ -273,7 +350,7 @@
             });
         }
 
-        // ===== Regular Content Tabs =====
+        // ===== Regular Content =====
         async function loadContent() {
             const contents = await getContent(currentUser.grade);
             let pdfGrid = document.getElementById('pdfGrid'), shortNoteGrid = document.getElementById('shortNoteGrid'), liveGrid = document.getElementById('liveGrid');
@@ -284,12 +361,84 @@
                 if(c.type === 'free_live') { liveGrid.innerHTML += `<div class="card" style="border-left-color:#10b981;"><h4>📹 ${c.title} <span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Free</span></h4><button class="btn" onclick="window.open('${c.url}', '_blank')" style="background:#10b981; margin-top:10px;">Join Class</button></div>`; }
                 if(c.type === 'paid_live' || c.type === 'live') { const isLocked = !currentUser.isApproved; liveGrid.innerHTML += `<div class="card ${isLocked?'locked':''}" style="border-left-color:#dc2626;"><h4>📹 ${c.title} <span style="background:#dc2626;color:white;padding:2px 8px;border-radius:10px;font-size:0.7em;">Premium</span> ${isLocked?'🔒':''}</h4><button class="btn" ${isLocked?'disabled':`onclick="window.open('${c.url}', '_blank')"`} style="background:${isLocked?'#334155':'#10b981'}; margin-top:10px;">${isLocked?'Locked':'Join Class'}</button></div>`; }
             });
+            if(pdfGrid.innerHTML==='') pdfGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම PDF එකතු කර නැත.</p>';
+            if(shortNoteGrid.innerHTML==='') shortNoteGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Short Notes එකතු කර නැත.</p>';
+            if(liveGrid.innerHTML==='') liveGrid.innerHTML='<p style="color:#64748b;grid-column:1/-1;">තවම Live Classes එකතු කර නැත.</p>';
         }
 
-        // ===== Notifications =====
+        // ===== Timetable =====
+        async function loadTimetable() {
+            const list = await getTimetable(currentUser.grade); const div = document.getElementById('timetableList'); div.innerHTML = '';
+            list.forEach(t => { div.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div><strong>${t.day}</strong> - ${t.time}</div><div style="color:#3b82f6;">${t.subject}</div></div>`; });
+            if(list.length===0) div.innerHTML = '<p style="color:#64748b;">තවම Timetable එකතු කර නැත.</p>';
+        }
+
+        // ===== MCQ =====
+        let mcqData = []; let submitted = false; let timerInterval = null;
+        async function loadMCQ() {
+            mcqData = await getMCQ(currentUser.grade);
+            const div = document.getElementById('mcqList'); div.innerHTML = '';
+            document.getElementById('submitMcqBtn').style.display = mcqData.length > 0 ? 'block' : 'none';
+            if(mcqData.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම MCQ එකතු කර නැත.</p>'; return; }
+            mcqData.forEach((m, idx) => { div.innerHTML += `<div class="mcq-card" id="mcq-${idx}"><p class="q-text">${idx+1}. ${m.question}</p>${m.options.map(opt => `<label class="mcq-option" id="opt-${idx}-${opt.trim()}"><input type="radio" name="q${idx}" value="${opt.trim()}"> ${opt.trim()}</label>`).join('')}</div>`; });
+            startTimer(60 * 60);
+        }
+        function startTimer(seconds) {
+            const timerBox = document.getElementById('timerBox'); const timerText = document.getElementById('timerText');
+            timerBox.style.display = 'block'; let remaining = seconds;
+            timerInterval = setInterval(() => {
+                remaining--;
+                if(remaining <= 0) { clearInterval(timerInterval); timerBox.style.display = 'none'; alert('⏰ වෙලාව ඉවරයි! Auto Submit වෙනවා.'); submitMCQ(); return; }
+                const mins = Math.floor(remaining / 60); const secs = remaining % 60;
+                timerText.innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                if(remaining <= 600) timerBox.classList.add('low-time'); else timerBox.classList.remove('low-time');
+            }, 1000);
+        }
+        async function submitMCQ() {
+            if(submitted) return; clearInterval(timerInterval); document.getElementById('timerBox').style.display = 'none';
+            let score = 0; let wrongQuestions = [];
+            mcqData.forEach((m, idx) => {
+                const selected = document.querySelector(`input[name="q${idx}"]:checked`);
+                const selectedVal = selected ? selected.value : "No Answer"; const correctVal = m.answer.trim();
+                m.options.forEach(opt => { const optEl = document.getElementById(`opt-${idx}-${opt.trim()}`); if(opt.trim() === correctVal) optEl.classList.add('correct-ans'); if(selectedVal === opt.trim() && selectedVal !== correctVal) optEl.classList.add('wrong-ans'); });
+                if(selectedVal === correctVal) score++; else wrongQuestions.push({ question: m.question, selected: selectedVal, correct: correctVal });
+            });
+            const total = mcqData.length; const percentage = Math.round((score / total) * 100);
+            const resultBox = document.getElementById('mcqResult'); resultBox.style.display = 'block';
+            resultBox.innerHTML = `<h2>${score} / ${total}</h2><p>ඔබේ ලකුණු ප්‍රතිශතය: <strong style="color:#10b981;">${percentage}%</strong></p>`;
+            submitted = true; document.getElementById('submitMcqBtn').style.display = 'none';
+            await saveMarks({ studentId: currentUser.studentId, name: currentUser.name, grade: currentUser.grade, score, total, percentage, wrongQuestions });
+            loadMarks(); loadLeaderboard();
+        }
+
+        // ===== Marks, Leaderboard, Certificates =====
+        async function loadMarks() {
+            const marks = await getMarks(currentUser.studentId); const div = document.getElementById('marksList'); div.innerHTML = '';
+            if(marks.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම ලකුණු නැත.</p>'; return; }
+            marks.forEach(m => { div.innerHTML += `<div class="stat-card" style="flex-direction:column; align-items:flex-start; margin-bottom:10px;"><div style="display:flex; justify-content:space-between; width:100%;"><strong>${m.score} / ${m.total}</strong><span style="color:#10b981; font-weight:bold;">${m.percentage}%</span></div><p style="font-size:0.8em; color:#94a3b8; margin-top:5px;">${new Date(m.createdAt).toLocaleString()}</p></div>`; });
+        }
+        async function loadLeaderboard() {
+            const list = await getLeaderboard(currentUser.grade); const div = document.getElementById('leaderboardList'); div.innerHTML = '';
+            if(list.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම දත්ත නැත.</p>'; return; }
+            list.forEach((s, idx) => { div.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div style="font-size:1.5em; font-weight:bold; color:${idx===0?'#f59e0b':idx===1?'#94a3b8':'#cd7f32'};">#${idx+1}</div><div style="flex:1;"><strong>${s.name}</strong><p style="color:#94a3b8; font-size:0.8em;">${s.studentId}</p></div><div style="color:#10b981; font-weight:bold;">${s.avg}%</div></div>`; });
+        }
+        async function generateCertificate() { await issueCertificate({ studentId: currentUser.studentId, name: currentUser.name, grade: currentUser.grade }); alert('📜 Certificate Issued!'); loadCertificates(); }
+        async function loadCertificates() {
+            const certs = await getCertificates(currentUser.studentId); const div = document.getElementById('certificateList'); div.innerHTML = '';
+            if(certs.length === 0) { div.innerHTML = '<p style="color:#64748b;">තවම Certificate නැත.</p>'; return; }
+            certs.forEach(c => { div.innerHTML += `<div class="stat-card" style="margin-bottom:10px;"><div><strong>📜 ${c.grade} Certificate</strong><p style="color:#94a3b8; font-size:0.8em;">Issued: ${new Date(c.issuedDate).toLocaleDateString()}</p></div><button onclick="printCert('${c.name}','${c.grade}','${new Date(c.issuedDate).toLocaleDateString()}')" style="background:#2563eb; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer;">Print</button></div>`; });
+        }
+        function printCert(name, grade, date) {
+            const win = window.open('', '_blank');
+            win.document.write(`<html><body style="text-align:center; font-family:Arial; padding:50px;"><h1 style="color:#2563eb;">History with Avishka</h1><h2>Certificate of Completion</h2><p style="font-size:1.2em;">This is to certify that</p><h2 style="color:#10b981;">${name}</h2><p>has successfully completed Grade ${grade} History Classes</p><p style="margin-top:30px;">Date: ${date}</p><br><br><p>_____________________</p><p>Avishka Sathsara (Teacher)</p></body></html>`);
+            win.print();
+        }
+
+        // ===== Chat, Notifications, Profile =====
+        async function loadChat() { const msgs = await getChat(currentUser.grade); const div = document.getElementById('chatMessages'); div.innerHTML = ''; msgs.forEach(m => { const isMe = m.sender === currentUser.name; div.innerHTML += `<div class="msg-bubble ${isMe ? 'my-msg' : ''}"><strong>${m.sender}:</strong> ${m.message}</div>`; }); div.scrollTop = div.scrollHeight; }
+        async function sendChatMessage() { const input = document.getElementById('chatInput'); const msg = input.value.trim(); if(!msg) return; await sendChat({ grade: currentUser.grade, sender: currentUser.name, message: msg }); input.value = ''; loadChat(); }
         async function loadNotifications() {
-            const notifs = await getNotifications(currentUser.grade);
-            const dropdown = document.getElementById('notifDropdown'); dropdown.innerHTML = '';
+            const notifs = await getNotifications(currentUser.grade); const dropdown = document.getElementById('notifDropdown'); dropdown.innerHTML = '';
             document.getElementById('notifCount').innerText = notifs.length > 0 ? notifs.length : "0";
             if(notifs.length === 0) { dropdown.innerHTML = '<div class="notif-item"><p>අලුත් දැනුම්දීම් නැත.</p></div>'; return; }
             notifs.forEach(n => { dropdown.innerHTML += `<div class="notif-item" onclick="goToTab('${n.tab}')"><h4>${n.title}</h4><p>${n.message}</p></div>`; });
@@ -297,7 +446,6 @@
         function toggleNotifDropdown() { document.getElementById('notifDropdown').classList.toggle('active'); }
         function goToTab(tabId) { document.getElementById('notifDropdown').classList.remove('active'); switchTabByName(tabId); }
 
-        // ===== Profile =====
         function loadProfileFields() {
             document.getElementById('pFullName').value = currentUser.name || '';
             document.getElementById('pGrade').value = "Grade " + currentUser.grade;
@@ -308,7 +456,6 @@
             document.getElementById('pWhatsApp').value = currentUser.whatsapp || '';
             document.getElementById('pAddress').value = currentUser.address || '';
         }
-
         async function saveProfile() {
             const formData = new FormData();
             formData.append('name', document.getElementById('pFullName').value);
@@ -321,7 +468,7 @@
             if(res.user) { localStorage.setItem('loggedInUser', JSON.stringify(res.user)); currentUser = res.user; alert('Profile Updated!'); location.reload(); }
         }
 
-        // ===== Tabs =====
+        // ===== Tabs & Mode =====
         function switchTab(tabId, btn) { document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active')); document.getElementById(tabId).classList.add('active'); document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active')); if(btn) btn.classList.add('active'); }
         function switchTabByName(tabId) { document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active')); document.getElementById(tabId).classList.add('active'); }
         function logout() { localStorage.removeItem('loggedInUser'); window.location.href = '/'; }
