@@ -21,17 +21,22 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
+// ===== Uploads Folder =====
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-const storage = multer.diskStorage({ destination: (req, file, cb) => cb(null, uploadDir), filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname) });
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, uploadDir),
+    filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
+});
 const upload = multer({ storage });
 app.use('/uploads', express.static(uploadDir));
 
+// ===== MongoDB Connect =====
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// 1. Register (Photo Upload + Exam Year + No Photo option)
+// 1. Register
 app.post('/api/register', upload.single('photo'), async (req, res) => {
     try {
         const { name, grade, school, contact, password, examYear, hasPhoto } = req.body;
@@ -69,7 +74,7 @@ app.post('/api/login', async (req, res) => {
 app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => {
     try {
         const updateData = { ...req.body };
-        delete updateData.grade; delete updateData.examYear; delete updateData.password; // Locked fields
+        delete updateData.grade; delete updateData.examYear; delete updateData.password;
         if(req.file) { updateData.profilePic = `/uploads/${req.file.filename}`; updateData.useInitialAvatar = false; }
         if(updateData.useInitialAvatar === 'true') updateData.useInitialAvatar = true;
         const updated = await User.findByIdAndUpdate(req.params.id, updateData, { new: true });
@@ -160,7 +165,6 @@ app.get('/api/admin/stats', async (req, res) => {
         const totalCertificates = await Certificate.countDocuments();
         const dbStats = await mongoose.connection.db.stats();
         const storageUsedMB = (dbStats.dataSize / (1024 * 1024)).toFixed(2);
-        
         res.json({ totalUsers, approvedUsers, totalContent, totalMCQ, totalMarks, totalCertificates, storageUsedMB, storageLimitMB: 512 });
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
@@ -192,14 +196,12 @@ app.post('/api/payment', upload.single('slip'), async (req, res) => {
 app.get('/api/payments/:studentId', async (req, res) => { res.json(await Payment.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/payments', async (req, res) => { res.json(await Payment.find().sort({ createdAt: -1 })); });
 
-// Approve Payment (month unlock)
 app.put('/api/admin/payment/approve/:id', async (req, res) => {
     try {
         const payment = await Payment.findById(req.params.id);
         if(!payment) return res.status(404).json({ message: "Payment not found" });
         payment.status = 'approved';
         await payment.save();
-        // ළමයාගේ paidMonths වලට month එක එකතු කරනවා
         const user = await User.findOne({ studentId: payment.studentId });
         if(user && !user.paidMonths.includes(payment.month)) {
             user.paidMonths.push(payment.month);
@@ -210,7 +212,6 @@ app.put('/api/admin/payment/approve/:id', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
-// Reject Payment
 app.put('/api/admin/payment/reject/:id', async (req, res) => {
     try { await Payment.findByIdAndUpdate(req.params.id, { status: 'rejected' }); res.json({ message: "Payment Rejected" }); } catch (error) { res.status(500).json({ message: "Error" }); }
 });
