@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/snow.css">
     <style>
-        body.home-page { background: #0a0e17; color: #fff; }
+        body.home-page { background: #0a0e17; color: #fff; margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         .home-nav { background: #0a0e17; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; padding: 15px 25px; position: sticky; top: 0; z-index: 1000; }
         .home-nav h1 { font-size: 1.5em; color: #fff; cursor: pointer; margin: 0; }
         .home-nav .nav-links { display: flex; align-items: center; gap: 12px; }
@@ -15,7 +15,8 @@
         .home-nav a.login-btn-red { background: #dc2626; color: white; padding: 10px 25px; border-radius: 8px; font-weight: bold; text-decoration: none; transition: 0.3s; }
         .home-nav a.login-btn-red:hover { background: #b91c1c; transform: translateY(-2px); }
         .home-nav a.parent-btn { background: #f59e0b; color: #000; padding: 10px 20px; border-radius: 8px; font-weight: bold; text-decoration: none; transition: 0.3s; }
-        .hero-dark { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 60px 20px; background: linear-gradient(135deg, #0a0e17 0%, #111827 100%); color: white; min-height: 75vh; }
+        .home-nav a.parent-btn:hover { background: #d97706; }
+        .hero-dark { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; padding: 60px 20px; background: linear-gradient(135deg, #0a0e17 0%, #111827 100%); color: white; min-height: 80vh; }
         .hero-text { flex: 1; min-width: 300px; padding: 20px; text-align: left; }
         .hero-text h2 { font-size: 2.5em; margin-bottom: 20px; line-height: 1.3; color: #3b82f6; }
         .hero-text p { font-size: 1.1em; margin-bottom: 30px; line-height: 1.6; color: #cbd5e1; }
@@ -23,11 +24,6 @@
         .hero-dark .btn-blue:hover { background: #1d4ed8; transform: translateY(-3px); }
         .hero-img { flex: 1; min-width: 300px; text-align: center; padding: 20px; }
         .hero-img img { width: 100%; max-width: 400px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #2563eb; object-fit: cover; }
-        .stats-section { padding: 40px 20px; background: #0f172a; text-align: center; }
-        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; max-width: 900px; margin: 20px auto; }
-        .stat-box { background: #111827; padding: 20px; border-radius: 15px; border: 1px solid #1e293b; }
-        .stat-box h2 { color: #3b82f6; font-size: 2em; }
-        .stat-box p { color: #94a3b8; font-size: 0.85em; }
         .contact-section { padding: 50px 20px; text-align: center; background: #0f172a; border-top: 1px solid #1e293b; }
         .contact-section h3 { color: #3b82f6; margin-bottom: 10px; font-size: 1.5em; }
         .contact-section p { color: #94a3b8; margin-bottom: 25px; font-size: 0.95em; }
@@ -35,13 +31,18 @@
         .contact-btn { padding: 12px 25px; color: white; text-decoration: none; border-radius: 10px; font-weight: bold; display: flex; align-items: center; gap: 8px; transition: 0.3s; font-size: 0.95em; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
         .contact-btn:hover { transform: translateY(-3px); opacity: 0.9; }
         .wa { background: #25D366; } .yt { background: #FF0000; } .ig { background: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%); } .tt { background: #000; border: 1px solid #333; }
+        @media (max-width: 768px) { .home-nav { flex-direction: column; gap: 10px; } .hero-text h2 { font-size: 1.8em; } }
     </style>
 </head>
 <body class="home-page">
     <nav class="home-nav">
         <h1 onclick="window.location.href='/'">📚 History with Avishka</h1>
         <div class="nav-links">
-            <select id="langSelect" class="lang-select" onchange="changeLanguage(this.value)"><option value="en">English</option><option value="si">සිංහල</option><option value="ta">தமிழ்</option></select>
+            <select id="langSelect" class="lang-select" onchange="changeLanguage(this.value)">
+                <option value="en">English</option>
+                <option value="si">සිංහල</option>
+                <option value="ta">தமிழ்</option>
+            </select>
             <a href="/parent-login" class="parent-btn">👨‍👩‍👧 Parent</a>
             <a href="/login" class="login-btn-red" data-translate="login">Login</a>
         </div>
@@ -50,23 +51,11 @@
     <div class="hero-dark fade-in">
         <div class="hero-text">
             <h2 data-translate="heroTitle">ඉතිහාසය යනු අතීතය පමණක් නොව, අනාගතය ගොඩනඟන දැනුමයි!</h2>
-            <p data-translate="heroDesc">Grade 9, 10, 11 සඳහා සම්පූර්ණ Online History Classes.</p>
+            <p data-translate="heroDesc">Grade 9, 10, 11 සඳහා සම්පූර්ණ Online History Classes. ඉතිහාසය විෂයය සරලව, පැහැදිලිව සහ ක්‍රමානුකූලව ඉගෙන ගන්න.</p>
             <a href="/register" class="btn-blue" data-translate="registerNow">දැන්ම Register වන්න</a>
         </div>
-        <div class="hero-img"><img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Avishka Sathsara"></div>
-    </div>
-
-    <!-- Real Stats Section -->
-    <div class="stats-section">
-        <h3 style="color:#3b82f6; font-size:1.5em;">📊 අපගේ දත්ත</h3>
-        <div class="stats-grid">
-            <div class="stat-box"><h2 id="homeTotalStudents">0</h2><p>Total Registered</p></div>
-            <div class="stat-box"><h2 id="homeApproved">0</h2><p>Approved Students</p></div>
-            <div class="stat-box"><h2 id="homePDFs">0</h2><p>PDF Files</p></div>
-            <div class="stat-box"><h2 id="homeNotes">0</h2><p>Short Notes</p></div>
-            <div class="stat-box"><h2 id="homeGrade9">0</h2><p>Grade 9 Content</p></div>
-            <div class="stat-box"><h2 id="homeGrade10">0</h2><p>Grade 10 Content</p></div>
-            <div class="stat-box"><h2 id="homeGrade11">0</h2><p>Grade 11 Content</p></div>
+        <div class="hero-img">
+            <img src="https://i.ibb.co/xS7mpZbc/IMG-20261211-WA0023.jpg" alt="Avishka Sathsara">
         </div>
     </div>
 
@@ -85,20 +74,5 @@
     <script src="js/api.js"></script>
     <script src="js/translate.js"></script>
     <script src="js/snow.js"></script>
-    <script>
-        async function loadHomeStats() {
-            try {
-                const stats = await getHomeStats();
-                document.getElementById('homeTotalStudents').innerText = stats.totalStudents;
-                document.getElementById('homeApproved').innerText = stats.approvedStudents;
-                document.getElementById('homePDFs').innerText = stats.totalPDFs;
-                document.getElementById('homeNotes').innerText = stats.totalNotes;
-                document.getElementById('homeGrade9').innerText = stats.grade9;
-                document.getElementById('homeGrade10').innerText = stats.grade10;
-                document.getElementById('homeGrade11').innerText = stats.grade11;
-            } catch(e) { console.log("Stats error", e); }
-        }
-        loadHomeStats();
-    </script>
 </body>
 </html>
