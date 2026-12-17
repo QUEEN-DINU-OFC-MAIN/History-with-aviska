@@ -1,9 +1,8 @@
-const makeWASocket = require('supunfernando-vip-baileys').default;
-const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('supunfernando-vip-baileys');
-const pino = require('pino');
-const axios = require('axios');
-const fs = require('fs');
-const express = require('express');
+import makeWASocket, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } from 'supunfernando-vip-baileys';
+import pino from 'pino';
+import axios from 'axios';
+import fs from 'fs';
+import express from 'express';
 
 const BASE_URL = process.env.BASE_URL || 'https://history-with-f80e6967741d.herokuapp.com';
 const ADMIN_NUMBER = '94773228284';
@@ -24,7 +23,6 @@ async function connectToWhatsApp(phoneNumber) {
         browser: ['History with Avishka', 'Chrome', '1.0.0']
     });
 
-    // Pair Code Request
     if (!sock.authState.creds.registered && phoneNumber) {
         setTimeout(async () => {
             try {
@@ -84,7 +82,6 @@ async function connectToWhatsApp(phoneNumber) {
     });
 }
 
-// HTTP Server
 const app = express();
 app.use(express.json());
 
