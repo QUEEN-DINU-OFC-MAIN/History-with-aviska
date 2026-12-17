@@ -2,26 +2,39 @@ const { Client, LocalAuth } = require('whatsapp-web.js');
 const qrcode = require('qrcode-terminal');
 const axios = require('axios');
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 
 const app = express();
 app.use(express.json());
+app.use(express.static(path.join(__dirname, 'bot-panel')));
+
+const ADMIN_NUMBER = '94773228284@c.us'; // ඔයාගේ WhatsApp Number
+
+// Bot Status
+let botStatus = { connected: false, qr: '', lastMessage: '', otpLogs: [], alertLogs: [] };
 
 const client = new Client({
-    authStrategy: new LocalAuth(),
-    puppeteer: { headless: true, args: ['--no-sandbox'] }
+    authStrategy: new LocalAuth({ dataPath: './bot-session' }),
+    puppeteer: { headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] }
 });
 
 client.on('qr', (qr) => {
-    console.log('📱 Scan this QR with WhatsApp:');
+    botStatus.qr = qr;
+    botStatus.connected = false;
+    console.log('📱 Scan QR with WhatsApp:');
     qrcode.generate(qr, { small: true });
 });
 
 client.on('ready', () => {
+    botStatus.connected = true;
+    botStatus.qr = '';
     console.log('✅ WhatsApp Bot (History with Avishka) is Ready!');
 });
 
 client.on('message', async (message) => {
     const msg = message.body.trim();
+    botStatus.lastMessage = `${message.from}: ${msg}`;
     
     // OTP Request: "otp 0712345678"
     if(msg.toLowerCase().startsWith('otp ')) {
@@ -29,6 +42,7 @@ client.on('message', async (message) => {
         if(!/^\d{10}$/.test(contact)) { message.reply('❌ Invalid number. Use: otp 0712345678'); return; }
         try {
             const res = await axios.post('http://localhost:5000/api/otp/generate', { contact });
+            botStatus.otpLogs.push({ contact, otp: res.data.otp, time: new Date() });
             message.reply(`🔐 *History with Avishka* OTP: *${res.data.otp}*\n\nවිනාඩි 5ක් ඇතුලත ඇතුලත් කරන්න.`);
         } catch(e) { message.reply('❌ Error generating OTP.'); }
     }
@@ -43,17 +57,29 @@ client.on('message', async (message) => {
             else message.reply('❌ Invalid OTP!');
         } catch(e) { message.reply('❌ Verification failed.'); }
     }
+    
+    // Help
+    if(msg.toLowerCase() === 'help') {
+        message.reply(`📚 *History with Avishka Bot*\n\n• otp <number> - OTP ලබාගන්න\n• verify <number> <otp> - OTP Verify කරන්න\n• help - මෙම පණිවිඩය`);
+    }
 });
 
-// Admin Alert Webhook
+// ===== Bot Dashboard API =====
+app.get('/api/bot/status', (req, res) => res.json(botStatus));
+
 app.post('/send-admin-alert', async (req, res) => {
     const { message } = req.body;
-    const adminNumber = '94773228284@c.us'; // ඔයාගේ WhatsApp Number
     try {
-        await client.sendMessage(adminNumber, `📢 *History with Avishka Admin Alert*\n\n${message}`);
-        res.json({ sent: true });
+        if(botStatus.connected) {
+            await client.sendMessage(ADMIN_NUMBER, `📢 *History with Avishka Admin Alert*\n\n${message}`);
+            botStatus.alertLogs.push({ message, time: new Date() });
+            res.json({ sent: true });
+        } else { res.status(503).json({ sent: false, message: "Bot not connected" }); }
     } catch(e) { res.status(500).json({ sent: false, error: e.message }); }
 });
 
-app.listen(5001, () => console.log('🚀 Bot Webhook running on port 5001'));
+// Bot Dashboard Website
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'bot-panel', 'index.html')));
+
+app.listen(5001, () => console.log('🚀 Bot Panel running on http://localhost:5001'));
 client.initialize();
