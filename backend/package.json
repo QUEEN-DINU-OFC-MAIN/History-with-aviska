@@ -1,7 +1,7 @@
 {
   "name": "history-backend",
   "version": "1.0.0",
-  "description": "History with Avishka - LMS + WhatsApp OTP Bot",
+  "description": "History with Avishka - LMS + WhatsApp OTP Bot (Baileys Pair Code)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -14,10 +14,9 @@
     "dotenv": "^16.3.1",
     "bcryptjs": "^2.4.3",
     "multer": "^1.4.5-lts.1",
-    "whatsapp-web.js": "^1.23.0",
-    "qrcode": "^1.5.3",
     "socket.io": "^4.7.2",
-    "axios": "^1.6.0"
+    "axios": "^1.6.0",
+    "@whiskeysocket/baileys": "npm:@udmodz0/baileys"
   },
   "engines": {
     "node": "18.x"
