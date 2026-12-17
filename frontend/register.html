@@ -3,10 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register</title>
+    <title>Register - History with Avishka</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/snow.css">
-    <style>.auth-container { background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.75)), url('https://i.ibb.co/gLLCdHkd/IMG-20261211-WA0023.jpg') center/cover no-repeat !important; }</style>
+    <style>
+        .auth-container { background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0.75)), url('https://i.ibb.co/gLLCdHkd/IMG-20261211-WA0023.jpg') center/cover no-repeat !important; }
+        .otp-box { background: #f8fafc; padding: 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid #e2e8f0; }
+        .otp-box button { width: 100%; padding: 10px; background: #25D366; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 10px; }
+        .otp-box button:hover { background: #128C7E; }
+        .otp-input-row { display: flex; gap: 8px; }
+        .otp-input-row input { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+        .otp-input-row button { width: auto; padding: 10px 15px; background: #3b82f6; margin-bottom: 0; }
+        .otp-status { font-size: 0.85em; margin-top: 8px; font-weight: bold; }
+        .verified { color: #10b981; }
+        .failed { color: #dc2626; }
+    </style>
 </head>
 <body>
     <nav><h1 onclick="window.location.href='/'">📚 History with Avishka</h1></nav>
@@ -15,18 +26,31 @@
             <h3>Student Registration</h3>
             <form id="regForm" enctype="multipart/form-data">
                 <div class="input-group"><label>Student Name:</label><input type="text" id="regName" required></div>
-                <div class="input-group"><label>Grade (Cannot be changed later):</label>
+                <div class="input-group"><label>Grade (Locked after Register):</label>
                     <select id="regGrade" required><option value="">Select Grade</option><option value="9">Grade 9</option><option value="10">Grade 10</option><option value="11">Grade 11</option></select>
                 </div>
                 <div class="input-group"><label>School:</label><input type="text" id="regSchool" required></div>
-                <div class="input-group"><label>O/L Exam Year (Cannot be changed later):</label>
-                    <select id="regExamYear" required><option value="">Select Year</option><option value="2027">2027</option><option value="2028">2028</option><option value="2029">2029</option></select>
+                <div class="input-group"><label>Exam Year (Locked after Register):</label>
+                    <select id="regExamYear" required><option value="">Select Year</option><option value="2028">2028</option><option value="2029">2029</option><option value="2030">2030</option></select>
                 </div>
                 <div class="input-group"><label>Contact Number (10 digits):</label><input type="tel" id="regContact" required pattern="\d{10}" placeholder="0712345678"></div>
+                
+                <!-- OTP Box -->
+                <div class="otp-box">
+                    <label style="font-weight:bold; display:block; margin-bottom:8px;">WhatsApp OTP Verification:</label>
+                    <button type="button" onclick="sendOTP()" id="sendOtpBtn">📲 Send OTP to WhatsApp</button>
+                    <div id="otpInputArea" style="display:none;">
+                        <div class="otp-input-row">
+                            <input type="text" id="otpInput" placeholder="6-digit OTP" maxlength="6">
+                            <button type="button" onclick="verifyOTP()">✅ Verify</button>
+                        </div>
+                    </div>
+                    <p id="otpMsg" class="otp-status"></p>
+                </div>
+
                 <div class="input-group"><label>Password (8+ with @ # $):</label><input type="password" id="regPassword" required placeholder="e.g., Avishka@123"></div>
                 <div class="input-group"><label>Confirm Password:</label><input type="password" id="regConfirmPassword" required></div>
                 
-                <!-- Photo Upload -->
                 <div class="input-group">
                     <label>Profile Photo (Optional):</label>
                     <select id="hasPhotoSelect" onchange="togglePhotoUpload()" style="margin-bottom:10px;">
@@ -38,14 +62,18 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn-submit">Register Now</button>
+                <button type="submit" class="btn-submit" id="regSubmitBtn" disabled>Register Now (Verify OTP First)</button>
                 <p id="regMsg" class="msg"></p>
             </form>
         </div>
+        
         <div id="successScreen" style="display:none; position:relative; z-index:1; background:white; padding:40px; border-radius:15px; box-shadow:0 10px 30px rgba(0,0,0,0.3); width:100%; max-width:450px; text-align:center;">
             <h2 style="color:#10b981; margin-bottom:20px;">✅ ලියාපදිංචි වීම සාර්ථකයි!</h2>
             <p style="color:#64748b; margin-bottom:10px;">ඔබේ Student ID එක:</p>
-            <div style="background:#f1f5f9; padding:15px; border-radius:10px; font-size:1.3em; font-weight:bold; color:#1e293b; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;"><span id="displayStudentId"></span><button type="button" onclick="copyStudentId()" style="background:#10b981; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; font-weight:bold;">Copy</button></div>
+            <div style="background:#f1f5f9; padding:15px; border-radius:10px; font-size:1.3em; font-weight:bold; color:#1e293b; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+                <span id="displayStudentId"></span>
+                <button type="button" onclick="copyStudentId()" style="background:#10b981; color:white; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; font-weight:bold;">Copy</button>
+            </div>
             <a href="#" onclick="goToDashboard()" style="display:block; width:100%; padding:14px; background:#2563eb; color:white; text-decoration:none; border-radius:8px; font-weight:bold; margin-top:15px;">Go to Dashboard</a>
         </div>
     </div>
@@ -53,10 +81,44 @@
     <script src="js/translate.js"></script>
     <script src="js/snow.js"></script>
     <script>
+        let otpVerified = false;
         function togglePhotoUpload() { document.getElementById('photoUploadBox').style.display = document.getElementById('hasPhotoSelect').value === 'yes' ? 'block' : 'none'; }
-        
+
+        async function sendOTP() {
+            const contact = document.getElementById('regContact').value;
+            if(!/^\d{10}$/.test(contact)) { alert('ඉලක්කම් 10ක් ඇතුලත් කරන්න!'); return; }
+            document.getElementById('sendOtpBtn').innerText = "Sending...";
+            try {
+                const res = await fetch('/api/otp/send', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ contact }) });
+                const data = await res.json();
+                document.getElementById('otpInputArea').style.display = 'block';
+                document.getElementById('sendOtpBtn').innerText = "📲 Resend OTP";
+                document.getElementById('otpMsg').className = 'otp-status';
+                document.getElementById('otpMsg').innerText = data.message + (data.demoOtp ? ` (Demo OTP: ${data.demoOtp})` : '');
+            } catch(e) { alert('Error sending OTP'); document.getElementById('sendOtpBtn').innerText = "📲 Send OTP to WhatsApp"; }
+        }
+
+        async function verifyOTP() {
+            const contact = document.getElementById('regContact').value;
+            const otp = document.getElementById('otpInput').value;
+            if(!otp || otp.length !== 6) { alert('OTP ඉලක්කම් 6ක් ඇතුලත් කරන්න!'); return; }
+            const res = await fetch('/api/otp/verify', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ contact, otp }) });
+            const data = await res.json();
+            if(data.verified) {
+                otpVerified = true;
+                document.getElementById('regSubmitBtn').disabled = false;
+                document.getElementById('regSubmitBtn').innerText = "Register Now";
+                document.getElementById('otpMsg').className = 'otp-status verified';
+                document.getElementById('otpMsg').innerText = "✅ OTP Verified! දැන් Register විය හැක.";
+            } else {
+                document.getElementById('otpMsg').className = 'otp-status failed';
+                document.getElementById('otpMsg').innerText = "❌ Invalid OTP!";
+            }
+        }
+
         document.getElementById('regForm').addEventListener('submit', async function(e) {
             e.preventDefault();
+            if(!otpVerified) { alert('කරුණාකර පළමුව OTP Verify කරන්න!'); return; }
             const password = document.getElementById('regPassword').value;
             const confirmPassword = document.getElementById('regConfirmPassword').value;
             if(password !== confirmPassword) { document.getElementById('regMsg').style.color = "red"; document.getElementById('regMsg').innerText = "Password දෙක ගැලපෙන්නේ නෑ!"; return; }
