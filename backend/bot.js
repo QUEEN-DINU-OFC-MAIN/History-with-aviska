@@ -1,14 +1,16 @@
-const makeWASocket = require('@whiskeysocket/baileys').default;
-const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysocket/baileys');
+const makeWASocket = require('supunfernando-vip-baileys').default;
+const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('supunfernando-vip-baileys');
 const pino = require('pino');
 const axios = require('axios');
 const fs = require('fs');
+const express = require('express');
 
 const BASE_URL = process.env.BASE_URL || 'https://history-with-f80e6967741d.herokuapp.com';
-const ADMIN_NUMBER = '94773228284'; // ඔයාගේ Number
+const ADMIN_NUMBER = '94773228284';
 
 let sock = null;
 let botConnected = false;
+let currentPairCode = '';
 
 async function connectToWhatsApp(phoneNumber) {
     const { state, saveCreds } = await useMultiFileAuthState('./bot-session');
@@ -27,6 +29,7 @@ async function connectToWhatsApp(phoneNumber) {
         setTimeout(async () => {
             try {
                 const code = await sock.requestPairingCode(phoneNumber);
+                currentPairCode = code;
                 console.log(`🔐 Pair Code: ${code}`);
                 axios.post(`${BASE_URL}/api/bot/qr`, { qr: code, type: 'pair' }).catch(() => {});
             } catch(e) { console.log('Pair code error:', e.message); }
@@ -37,15 +40,13 @@ async function connectToWhatsApp(phoneNumber) {
 
     sock.ev.on('connection.update', (update) => {
         const { connection, lastDisconnect } = update;
-        
         if(connection === 'close') {
-            const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
             botConnected = false;
-            console.log('❌ Connection closed. Reconnecting:', shouldReconnect);
+            const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
             if(shouldReconnect) connectToWhatsApp(phoneNumber);
         } else if(connection === 'open') {
             botConnected = true;
-            console.log('✅ WhatsApp Bot (History with Avishka) Connected!');
+            console.log('✅ Bot Connected!');
             axios.post(`${BASE_URL}/api/bot/ready`).catch(() => {});
             sock.sendMessage(`${ADMIN_NUMBER}@s.whatsapp.net`, { text: '✅ *History with Avishka Bot* Connected!' }).catch(()=>{});
         }
@@ -55,12 +56,9 @@ async function connectToWhatsApp(phoneNumber) {
         if(type !== 'notify') return;
         const msg = messages[0];
         if(!msg.message || msg.key.fromMe) return;
-        
         const from = msg.key.remoteJid;
-        const text = msg.message.conversation || msg.message.extendedTextMessage?.text || '';
-        const body = text.trim();
-        
-        // OTP Request
+        const body = (msg.message.conversation || msg.message.extendedTextMessage?.text || '').trim();
+
         if(body.toLowerCase().startsWith('otp ')) {
             const contact = body.split(' ')[1];
             if(!/^\d{10}$/.test(contact)) { await sock.sendMessage(from, { text: '❌ Invalid number. Use: otp 0712345678' }); return; }
@@ -69,19 +67,17 @@ async function connectToWhatsApp(phoneNumber) {
                 await sock.sendMessage(from, { text: `🔐 *History with Avishka* OTP: *${res.data.otp}*\n\nවිනාඩි 5ක් ඇතුලත ඇතුලත් කරන්න.` });
             } catch(e) { await sock.sendMessage(from, { text: '❌ Error generating OTP.' }); }
         }
-        
-        // Verify
+
         if(body.toLowerCase().startsWith('verify ')) {
             const parts = body.split(' ');
             const contact = parts[1], otp = parts[2];
             try {
                 const res = await axios.post(`${BASE_URL}/api/otp/verify`, { contact, otp });
-                if(res.data.verified) await sock.sendMessage(from, { text: '✅ OTP Verified! ඔබට දැන් Register විය හැක.' });
+                if(res.data.verified) await sock.sendMessage(from, { text: '✅ OTP Verified!' });
                 else await sock.sendMessage(from, { text: '❌ Invalid OTP!' });
             } catch(e) { await sock.sendMessage(from, { text: '❌ Verification failed.' }); }
         }
-        
-        // Help
+
         if(body.toLowerCase() === 'help') {
             await sock.sendMessage(from, { text: `📚 *History with Avishka Bot*\n\n• otp <number> - OTP ලබාගන්න\n• verify <number> <otp> - OTP Verify කරන්න\n• help - මෙම පණිවිඩය` });
         }
@@ -89,7 +85,6 @@ async function connectToWhatsApp(phoneNumber) {
 }
 
 // HTTP Server
-const express = require('express');
 const app = express();
 app.use(express.json());
 
@@ -99,7 +94,7 @@ app.post('/pair', async (req, res) => {
     try {
         const phoneFormatted = phone.startsWith('94') ? phone : '94' + phone.slice(1);
         await connectToWhatsApp(phoneFormatted);
-        res.json({ message: 'Pair code requested. Check logs.' });
+        setTimeout(() => res.json({ code: currentPairCode }), 4000);
     } catch(e) { res.status(500).json({ error: e.message }); }
 });
 
@@ -109,8 +104,8 @@ app.post('/send-admin-alert', async (req, res) => {
         if(botConnected && sock) {
             await sock.sendMessage(`${ADMIN_NUMBER}@s.whatsapp.net`, { text: `📢 *History with Avishka Admin Alert*\n\n${message}` });
             res.json({ sent: true });
-        } else { res.status(503).json({ sent: false, message: "Bot not connected" }); }
-    } catch(e) { res.status(500).json({ sent: false, error: e.message }); }
+        } else { res.status(503).json({ sent: false }); }
+    } catch(e) { res.status(500).json({ sent: false }); }
 });
 
 const PORT = process.env.BOT_PORT || 5001;
