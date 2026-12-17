@@ -7,6 +7,7 @@ const multer = require('multer');
 const fs = require('fs');
 const http = require('http');
 const { Server } = require('socket.io');
+const axios = require('axios');
 require('dotenv').config();
 
 const User = require('./models/User');
@@ -38,14 +39,15 @@ mongoose.connect(process.env.MONGO_URI)
     .catch(err => console.log("❌ DB Error: ", err));
 
 // ===== Bot Status =====
-let botStatus = { connected: false, qr: '' };
+let botStatus = { connected: false, qr: '', type: '' };
 
 app.get('/api/bot/status', (req, res) => res.json(botStatus));
 
 app.post('/api/bot/qr', (req, res) => {
     botStatus.qr = req.body.qr;
+    botStatus.type = req.body.type || 'qr';
     botStatus.connected = false;
-    io.emit('qr', req.body.qr);
+    io.emit('qr', { qr: req.body.qr, type: botStatus.type });
     res.json({ received: true });
 });
 
@@ -54,6 +56,15 @@ app.post('/api/bot/ready', (req, res) => {
     botStatus.qr = '';
     io.emit('ready', true);
     res.json({ received: true });
+});
+
+// ===== Pair Code Request =====
+app.post('/api/bot/pair', async (req, res) => {
+    try {
+        const { phone } = req.body;
+        const response = await axios.post(`${process.env.BOT_URL || 'http://localhost:5001'}/pair`, { phone });
+        res.json(response.data);
+    } catch(e) { res.status(500).json({ error: 'Bot not running' }); }
 });
 
 io.on('connection', (socket) => {
@@ -92,7 +103,7 @@ app.post('/api/otp/send', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
-// ===== 1. Register =====
+// ===== Register =====
 app.post('/api/register', upload.single('photo'), async (req, res) => {
     try {
         const { name, grade, school, contact, password, examYear, hasPhoto } = req.body;
@@ -110,22 +121,18 @@ app.post('/api/register', upload.single('photo'), async (req, res) => {
         const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || '2027', profilePic: photoUrl, useInitialAvatar: useInitial });
         await newUser.save();
         
-        // Admin Alert (Bot එකට HTTP Request)
-        if(botStatus.connected) {
-            try {
-                await fetch(`${process.env.BASE_URL || 'http://localhost:5001'}/send-admin-alert`, {
-                    method: 'POST',
-                    headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({ message: `New Student: ${name} (${studentId}) - Grade ${grade} - ${contact}` })
-                }).catch(()=>{});
-            } catch(e) {}
-        }
+        // Admin Alert via Bot
+        try {
+            await axios.post(`${process.env.BOT_URL || 'http://localhost:5001'}/send-admin-alert`, {
+                message: `New Student: ${name}\nID: ${studentId}\nGrade: ${grade}\nContact: ${contact}`
+            });
+        } catch(e) { console.log('Admin alert failed'); }
         
         res.status(201).json({ message: "Registered Successfully!", studentId, user: newUser });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// ===== 2. Login =====
+// ===== Login =====
 app.post('/api/login', async (req, res) => {
     try {
         const { contact, password, isAdmin } = req.body;
@@ -138,7 +145,7 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// ===== 3. Profile Update =====
+// ===== Profile Update =====
 app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => {
     try {
         const updateData = { ...req.body };
@@ -151,12 +158,12 @@ app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => 
 });
 app.get('/api/student/:id', async (req, res) => { try { const user = await User.findById(req.params.id); if(!user) return res.status(404).json({ message: "User not found" }); res.json(user); } catch (error) { res.status(500).json({ message: "Server Error" }); } });
 
-// ===== 4. Admin: Students =====
+// ===== Admin: Students =====
 app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ role: 'student' })); });
 app.put('/api/admin/approve/:id', async (req, res) => { await User.findByIdAndUpdate(req.params.id, { isApproved: true }); res.json({ message: "Approved" }); });
 app.delete('/api/admin/student/:id', async (req, res) => { await User.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); });
 
-// ===== 5. Admin: Content =====
+// ===== Admin: Content =====
 app.post('/api/admin/content', upload.single('file'), async (req, res) => {
     try {
         const { grade, type, title, url, month } = req.body;
@@ -179,38 +186,38 @@ app.delete('/api/admin/content/:id', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
-// ===== 6. Timetable =====
+// ===== Timetable =====
 app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.body).save(); res.json({ message: "Timetable Added" }); });
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
 app.delete('/api/admin/timetable/:id', async (req, res) => { await Timetable.findByIdAndDelete(req.params.id); res.json({ message: "Timetable Deleted" }); });
 
-// ===== 7. MCQ =====
+// ===== MCQ =====
 app.post('/api/admin/mcq', async (req, res) => { try { await new MCQ(req.body).save(); await new Notification({ grade: req.body.grade, title: `New MCQ Added`, message: `Grade ${req.body.grade} සඳහා අලුත් MCQ ප්‍රශ්නයක් එකතු කර ඇත.`, type: 'mcq', tab: 'mcqTab' }).save(); res.json({ message: "MCQ Added" }); } catch (error) { res.status(500).json({ message: "Error" }); } });
 app.get('/api/mcq/:grade', async (req, res) => { res.json(await MCQ.find({ grade: req.params.grade })); });
 
-// ===== 8. Chat =====
+// ===== Chat =====
 app.post('/api/chat', async (req, res) => { await new Chat(req.body).save(); res.json({ message: "Msg Sent" }); });
 app.get('/api/chat/:grade', async (req, res) => { res.json(await Chat.find({ grade: req.params.grade }).sort({ createdAt: 1 })); });
 
-// ===== 9. Marks =====
+// ===== Marks =====
 app.post('/api/marks', async (req, res) => { await new Mark(req.body).save(); res.json({ message: "Marks Saved" }); });
 app.get('/api/marks/:studentId', async (req, res) => { res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/marks', async (req, res) => { res.json(await Mark.find().sort({ createdAt: -1 })); });
 
-// ===== 10. Leaderboard =====
+// ===== Leaderboard =====
 app.get('/api/leaderboard/:grade', async (req, res) => { try { const marks = await Mark.find({ grade: req.params.grade }); const studentMap = {}; marks.forEach(m => { if(!studentMap[m.studentId]) studentMap[m.studentId] = { name: m.name, studentId: m.studentId, totalScore: 0, count: 0 }; studentMap[m.studentId].totalScore += m.percentage; studentMap[m.studentId].count++; }); res.json(Object.values(studentMap).map(s => ({ ...s, avg: Math.round(s.totalScore / s.count) })).sort((a,b) => b.avg - a.avg)); } catch (error) { res.status(500).json({ message: "Error" }); } });
 
-// ===== 11. Certificate =====
+// ===== Certificate =====
 app.post('/api/certificate', async (req, res) => { try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); } catch (error) { res.status(500).json({ message: "Error" }); } });
 app.get('/api/certificate/:studentId', async (req, res) => { res.json(await Certificate.find({ studentId: req.params.studentId })); });
 
-// ===== 12. Parent Login =====
+// ===== Parent Login =====
 app.post('/api/parent/login', async (req, res) => { try { const { studentId } = req.body; const student = await User.findOne({ studentId }); if(!student) return res.status(400).json({ message: "Student not found" }); const marks = await Mark.find({ studentId }).sort({ createdAt: -1 }); const certificates = await Certificate.find({ studentId }); res.json({ student, marks, certificates }); } catch (error) { res.status(500).json({ message: "Server Error" }); } });
 
-// ===== 13. Notifications =====
+// ===== Notifications =====
 app.get('/api/notifications/:grade', async (req, res) => { try { res.json(await Notification.find({ grade: req.params.grade }).sort({ createdAt: -1 }).limit(20)); } catch (error) { res.status(500).json({ message: "Error" }); } });
 
-// ===== 14. Admin Stats =====
+// ===== Admin Stats =====
 app.get('/api/admin/stats', async (req, res) => {
     try {
         const totalUsers = await User.countDocuments({ role: 'student' });
@@ -224,12 +231,20 @@ app.get('/api/admin/stats', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
-// ===== 15. Payment =====
+// ===== Payment =====
 app.post('/api/payment', upload.single('slip'), async (req, res) => {
     try {
         const { studentId, name, grade, month, amount, reference, note } = req.body;
         let slipUrl = ''; if(req.file) slipUrl = `/uploads/${req.file.filename}`;
         await new Payment({ studentId, name, grade, month, amount: Number(amount) || 0, slipUrl, reference, note }).save();
+        
+        // Admin Alert via Bot
+        try {
+            await axios.post(`${process.env.BOT_URL || 'http://localhost:5001'}/send-admin-alert`, {
+                message: `💰 NEW PAYMENT SLIP\nStudent: ${name} (${studentId})\nGrade: ${grade}\nMonth: ${month}\nRef: ${reference || 'N/A'}\nNote: ${note || 'N/A'}`
+            });
+        } catch(e) { console.log('Payment alert failed'); }
+        
         res.json({ message: "Payment Submitted! Admin අනුමත කළ පසු Unlock වේ." });
     } catch (error) { res.status(500).json({ message: "Error uploading payment" }); }
 });
@@ -247,7 +262,7 @@ app.put('/api/admin/payment/approve/:id', async (req, res) => {
 });
 app.put('/api/admin/payment/reject/:id', async (req, res) => { try { await Payment.findByIdAndUpdate(req.params.id, { status: 'rejected' }); res.json({ message: "Payment Rejected" }); } catch (error) { res.status(500).json({ message: "Error" }); } });
 
-// ===== 16. Home Stats =====
+// ===== Home Stats =====
 app.get('/api/home-stats', async (req, res) => {
     try {
         const totalStudents = await User.countDocuments({ role: 'student' });
