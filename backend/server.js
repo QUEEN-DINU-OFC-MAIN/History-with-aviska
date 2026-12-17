@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
+const axios = require('axios');
 require('dotenv').config();
 
 const User = require('./models/User');
@@ -53,17 +54,14 @@ app.post('/api/otp/verify', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
-// Frontend එකෙන් OTP ඉල්ලන API (WhatsApp එකට යවන්න)
 app.post('/api/otp/send', async (req, res) => {
     try {
         const { contact } = req.body;
         if (!/^\d{10}$/.test(contact)) return res.status(400).json({ message: "ඉලක්කම් 10ක් විය යුතුයි!" });
-        // Demo: OTP එක Bot එකට යවනවා (WhatsApp එකෙන් යවන්න)
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         await OTP.findOneAndDelete({ contact });
         await new OTP({ contact, otp }).save();
-        // Bot එකට HTTP request එකක් යවනවා (ඔයාට Bot එකේ webhook එකක් හදන්න පුළුවන්)
-        res.json({ message: "OTP Sent! Check your WhatsApp." });
+        res.json({ message: "OTP Sent! Check your WhatsApp.", demoOtp: otp });
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
@@ -85,8 +83,12 @@ app.post('/api/register', upload.single('photo'), async (req, res) => {
         const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || '2028', profilePic: photoUrl, useInitialAvatar: useInitial });
         await newUser.save();
         
-        // Admin Alert (Console - පස්සේ WhatsApp Bot එකෙන් Admin ගේ 0773228284 ට යවන්න)
-        console.log(`📢 NEW STUDENT: ${name} (${studentId}) - Grade ${grade} - Contact: ${contact}`);
+        // Admin WhatsApp Alert
+        try {
+            await axios.post('http://localhost:5001/send-admin-alert', {
+                message: `New Student: ${name}\nID: ${studentId}\nGrade: ${grade}\nContact: ${contact}`
+            });
+        } catch(e) { console.log('Admin alert failed (Bot not running)'); }
         
         res.status(201).json({ message: "Registered Successfully!", studentId, user: newUser });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
@@ -105,7 +107,7 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// 3. Profile Update
+// 3. Profile Update + Student Refresh
 app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => {
     try {
         const updateData = { ...req.body };
@@ -116,7 +118,6 @@ app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => 
         res.json({ message: "Profile Updated", user: updated });
     } catch (error) { res.status(500).json({ message: "Error updating profile" }); }
 });
-
 app.get('/api/student/:id', async (req, res) => { try { const user = await User.findById(req.params.id); if(!user) return res.status(404).json({ message: "User not found" }); res.json(user); } catch (error) { res.status(500).json({ message: "Server Error" }); } });
 
 // 4. Admin: Students
@@ -214,6 +215,20 @@ app.put('/api/admin/payment/approve/:id', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 app.put('/api/admin/payment/reject/:id', async (req, res) => { try { await Payment.findByIdAndUpdate(req.params.id, { status: 'rejected' }); res.json({ message: "Payment Rejected" }); } catch (error) { res.status(500).json({ message: "Error" }); } });
+
+// 16. Home Stats
+app.get('/api/home-stats', async (req, res) => {
+    try {
+        const totalStudents = await User.countDocuments({ role: 'student' });
+        const approvedStudents = await User.countDocuments({ role: 'student', isApproved: true });
+        const totalPDFs = await Content.countDocuments({ type: { $in: ['free_pdf', 'paid_pdf'] } });
+        const totalNotes = await Content.countDocuments({ type: { $in: ['free_note', 'paid_note'] } });
+        const grade9 = await Content.countDocuments({ grade: '9' });
+        const grade10 = await Content.countDocuments({ grade: '10' });
+        const grade11 = await Content.countDocuments({ grade: '11' });
+        res.json({ totalStudents, approvedStudents, totalPDFs, totalNotes, grade9, grade10, grade11 });
+    } catch (error) { res.status(500).json({ message: "Error" }); }
+});
 
 // ===== Frontend Routes =====
 const frontendPath = path.join(__dirname, '../frontend');
