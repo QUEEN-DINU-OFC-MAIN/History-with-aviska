@@ -5,13 +5,7 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
-const axios = require('axios');
-const pino = require('pino');
 require('dotenv').config();
-
-// Baileys
-const makeWASocket = require('@whiskeysocket/baileys').default;
-const { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysocket/baileys');
 
 const User = require('./models/User');
 const Content = require('./models/Content');
@@ -38,95 +32,15 @@ mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// ===== WHATSAPP BOT (Baileys) =====
-let sock = null;
-let botConnected = false;
-let pairCode = '';
-const ADMIN_NUMBER = '94773228284';
-
-async function startBot(phoneNumber) {
-    const { state, saveCreds } = await useMultiFileAuthState('./bot-session');
-    const { version } = await fetchLatestBaileysVersion();
-
-    sock = makeWASocket({
-        version,
-        logger: pino({ level: 'silent' }),
-        printQRInTerminal: false,
-        auth: state,
-        browser: ['History with Avishka', 'Chrome', '1.0.0']
-    });
-
-    if (!sock.authState.creds.registered && phoneNumber) {
-        setTimeout(async () => {
-            try {
-                pairCode = await sock.requestPairingCode(phoneNumber);
-                console.log(`🔐 Pair Code: ${pairCode}`);
-            } catch(e) { console.log('Pair code error:', e.message); }
-        }, 3000);
-    }
-
-    sock.ev.on('creds.update', saveCreds);
-
-    sock.ev.on('connection.update', (update) => {
-        const { connection, lastDisconnect } = update;
-        if(connection === 'close') {
-            botConnected = false;
-            const shouldReconnect = lastDisconnect?.error?.output?.statusCode !== DisconnectReason.loggedOut;
-            if(shouldReconnect) startBot(phoneNumber);
-        } else if(connection === 'open') {
-            botConnected = true;
-            console.log('✅ Bot Connected!');
-            sock.sendMessage(`${ADMIN_NUMBER}@s.whatsapp.net`, { text: '✅ *History with Avishka Bot* Connected!' }).catch(()=>{});
-        }
-    });
-
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
-        if(type !== 'notify') return;
-        const msg = messages[0];
-        if(!msg.message || msg.key.fromMe) return;
-        const from = msg.key.remoteJid;
-        const body = (msg.message.conversation || msg.message.extendedTextMessage?.text || '').trim();
-
-        if(body.toLowerCase().startsWith('otp ')) {
-            const contact = body.split(' ')[1];
-            if(!/^\d{10}$/.test(contact)) { await sock.sendMessage(from, { text: '❌ Invalid number.' }); return; }
-            const otp = Math.floor(100000 + Math.random() * 900000).toString();
-            await OTP.findOneAndDelete({ contact });
-            await new OTP({ contact, otp }).save();
-            await sock.sendMessage(from, { text: `🔐 *History with Avishka* OTP: *${otp}*` });
-        }
-
-        if(body.toLowerCase().startsWith('verify ')) {
-            const parts = body.split(' ');
-            const contact = parts[1], otp = parts[2];
-            const record = await OTP.findOne({ contact, otp });
-            if(record) { await OTP.findOneAndDelete({ contact }); await sock.sendMessage(from, { text: '✅ OTP Verified!' }); }
-            else await sock.sendMessage(from, { text: '❌ Invalid OTP!' });
-        }
-    });
-}
-
-// Bot Pair Code API
-app.post('/api/bot/pair', async (req, res) => {
-    const { phone } = req.body;
-    if(!/^\d{10,15}$/.test(phone)) return res.status(400).json({ error: 'Invalid phone number' });
-    try {
-        const phoneFormatted = phone.startsWith('94') ? phone : '94' + phone.slice(1);
-        await startBot(phoneFormatted);
-        setTimeout(() => res.json({ pairCode }), 4000);
-    } catch(e) { res.status(500).json({ error: e.message }); }
-});
-
-app.get('/api/bot/status', (req, res) => res.json({ connected: botConnected, pairCode }));
-
-// ===== OTP APIs =====
-app.post('/api/otp/generate', async (req, res) => {
+// ===== OTP APIs (Demo Mode - Heroku Safe) =====
+app.post('/api/otp/send', async (req, res) => {
     try {
         const { contact } = req.body;
+        if (!/^\d{10}$/.test(contact)) return res.status(400).json({ message: "ඉලක්කම් 10ක් විය යුතුයි!" });
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         await OTP.findOneAndDelete({ contact });
         await new OTP({ contact, otp }).save();
-        res.json({ otp });
+        res.json({ message: "OTP Sent!", demoOtp: otp });
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
@@ -140,6 +54,16 @@ app.post('/api/otp/verify', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
+app.post('/api/otp/generate', async (req, res) => {
+    try {
+        const { contact } = req.body;
+        const otp = Math.floor(100000 + Math.random() * 900000).toString();
+        await OTP.findOneAndDelete({ contact });
+        await new OTP({ contact, otp }).save();
+        res.json({ otp });
+    } catch (error) { res.status(500).json({ message: "Error" }); }
+});
+
 // ===== Register =====
 app.post('/api/register', upload.single('photo'), async (req, res) => {
     try {
@@ -147,16 +71,17 @@ app.post('/api/register', upload.single('photo'), async (req, res) => {
         if (!/^\d{10}$/.test(contact)) return res.status(400).json({ message: "දුරකථන අංකය ඉලක්කම් 10ක් විය යුතුයි!" });
         const existingUser = await User.findOne({ contact });
         if(existingUser) return res.status(400).json({ message: "මේ අංකය දැනටමත් ලියාපදිංචි වෙලා!" });
+        
         const hashedPassword = await bcrypt.hash(password, 10);
         const studentId = `STU${grade}-${Math.floor(1000 + Math.random() * 9000)}`;
         const photoUrl = (hasPhoto === 'true' && req.file) ? `/uploads/${req.file.filename}` : '';
-        const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || '2027', profilePic: photoUrl });
+        const useInitial = (hasPhoto !== 'true' || !req.file);
+        
+        const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || '2027', profilePic: photoUrl, useInitialAvatar: useInitial });
         await newUser.save();
-
-        if(botConnected && sock) {
-            sock.sendMessage(`${ADMIN_NUMBER}@s.whatsapp.net`, { text: `📢 New Student: ${name} (${studentId}) - Grade ${grade} - ${contact}` }).catch(()=>{});
-        }
-        res.status(201).json({ message: "Registered!", studentId, user: newUser });
+        
+        console.log(`📢 NEW STUDENT: ${name} (${studentId}) - Grade ${grade} - Contact: ${contact}`);
+        res.status(201).json({ message: "Registered Successfully!", studentId, user: newUser });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
@@ -173,17 +98,18 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// ===== Profile Update =====
+// ===== Profile Update + Student Refresh =====
 app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => {
     try {
         const updateData = { ...req.body };
         delete updateData.grade; delete updateData.examYear; delete updateData.password;
-        if(req.file) updateData.profilePic = `/uploads/${req.file.filename}`;
+        if(req.file) { updateData.profilePic = `/uploads/${req.file.filename}`; updateData.useInitialAvatar = false; }
+        if(updateData.useInitialAvatar === 'true') updateData.useInitialAvatar = true;
         const updated = await User.findByIdAndUpdate(req.params.id, updateData, { new: true });
         res.json({ message: "Profile Updated", user: updated });
-    } catch (error) { res.status(500).json({ message: "Error" }); }
+    } catch (error) { res.status(500).json({ message: "Error updating profile" }); }
 });
-app.get('/api/student/:id', async (req, res) => { try { const user = await User.findById(req.params.id); res.json(user); } catch (error) { res.status(500).json({ message: "Error" }); } });
+app.get('/api/student/:id', async (req, res) => { try { const user = await User.findById(req.params.id); if(!user) return res.status(404).json({ message: "User not found" }); res.json(user); } catch (error) { res.status(500).json({ message: "Server Error" }); } });
 
 // ===== Admin: Students =====
 app.get('/api/admin/students', async (req, res) => { res.json(await User.find({ role: 'student' })); });
@@ -196,31 +122,48 @@ app.post('/api/admin/content', upload.single('file'), async (req, res) => {
         const { grade, type, title, url, month } = req.body;
         let fileUrl = url; if(req.file) fileUrl = `/uploads/${req.file.filename}`;
         await new Content({ grade, type, title, url: fileUrl, month: month || '' }).save();
+        let notifType = 'general', tab = 'pdfTab';
+        if(type.includes('pdf')) { notifType = 'pdf'; tab = 'pdfTab'; }
+        if(type.includes('live')) { notifType = 'live'; tab = 'liveClassTab'; }
+        if(type.includes('recording')) { notifType = 'recording'; tab = 'recordingTab'; }
+        await new Notification({ grade, title: `New ${notifType.toUpperCase()}: ${title}`, message: `Grade ${grade} සඳහා අලුත් ${notifType} එකතු කර ඇත.`, type: notifType, tab: tab }).save();
         res.json({ message: "Content Added" });
-    } catch (error) { res.status(500).json({ message: "Error" }); }
+    } catch (error) { res.status(500).json({ message: "Error adding content" }); }
 });
 app.get('/api/content/:grade', async (req, res) => { res.json(await Content.find({ grade: req.params.grade })); });
 app.delete('/api/admin/content/:id', async (req, res) => {
-    try { await Content.findByIdAndDelete(req.params.id); res.json({ message: "Deleted" }); } catch (error) { res.status(500).json({ message: "Error" }); }
+    try {
+        const content = await Content.findById(req.params.id);
+        if(content && content.url.startsWith('/uploads/')) { const filePath = path.join(__dirname, content.url); if(fs.existsSync(filePath)) fs.unlinkSync(filePath); }
+        await Content.findByIdAndDelete(req.params.id); res.json({ message: "Content Deleted" });
+    } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
 // ===== Timetable, MCQ, Chat, Marks, Leaderboard, Certificate, Parent, Notifications =====
 app.post('/api/admin/timetable', async (req, res) => { await new Timetable(req.body).save(); res.json({ message: "Timetable Added" }); });
 app.get('/api/timetable/:grade', async (req, res) => { res.json(await Timetable.find({ grade: req.params.grade })); });
-app.post('/api/admin/mcq', async (req, res) => { await new MCQ(req.body).save(); res.json({ message: "MCQ Added" }); });
+app.delete('/api/admin/timetable/:id', async (req, res) => { await Timetable.findByIdAndDelete(req.params.id); res.json({ message: "Timetable Deleted" }); });
+
+app.post('/api/admin/mcq', async (req, res) => { try { await new MCQ(req.body).save(); await new Notification({ grade: req.body.grade, title: `New MCQ Added`, message: `Grade ${req.body.grade} සඳහා අලුත් MCQ ප්‍රශ්නයක් එකතු කර ඇත.`, type: 'mcq', tab: 'mcqTab' }).save(); res.json({ message: "MCQ Added" }); } catch (error) { res.status(500).json({ message: "Error" }); } });
 app.get('/api/mcq/:grade', async (req, res) => { res.json(await MCQ.find({ grade: req.params.grade })); });
+
 app.post('/api/chat', async (req, res) => { await new Chat(req.body).save(); res.json({ message: "Msg Sent" }); });
 app.get('/api/chat/:grade', async (req, res) => { res.json(await Chat.find({ grade: req.params.grade }).sort({ createdAt: 1 })); });
+
 app.post('/api/marks', async (req, res) => { await new Mark(req.body).save(); res.json({ message: "Marks Saved" }); });
 app.get('/api/marks/:studentId', async (req, res) => { res.json(await Mark.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/marks', async (req, res) => { res.json(await Mark.find().sort({ createdAt: -1 })); });
-app.get('/api/leaderboard/:grade', async (req, res) => { try { const marks = await Mark.find({ grade: req.params.grade }); const studentMap = {}; marks.forEach(m => { if(!studentMap[m.studentId]) studentMap[m.studentId] = { name: m.name, studentId: m.studentId, totalScore: 0, count: 0 }; studentMap[m.studentId].totalScore += m.percentage; studentMap[m.studentId].count++; }); res.json(Object.values(studentMap).map(s => ({ ...s, avg: Math.round(s.totalScore / s.count) })).sort((a,b) => b.avg - a.avg)); } catch (error) { res.status(500).json({ message: "Error" }); } });
-app.post('/api/certificate', async (req, res) => { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); });
-app.get('/api/certificate/:studentId', async (req, res) => { res.json(await Certificate.find({ studentId: req.params.studentId })); });
-app.post('/api/parent/login', async (req, res) => { try { const { studentId } = req.body; const student = await User.findOne({ studentId }); if(!student) return res.status(400).json({ message: "Not found" }); const marks = await Mark.find({ studentId }).sort({ createdAt: -1 }); const certificates = await Certificate.find({ studentId }); res.json({ student, marks, certificates }); } catch (error) { res.status(500).json({ message: "Error" }); } });
-app.get('/api/notifications/:grade', async (req, res) => { res.json(await Notification.find({ grade: req.params.grade }).sort({ createdAt: -1 }).limit(20)); });
 
-// ===== Admin Stats, Payment =====
+app.get('/api/leaderboard/:grade', async (req, res) => { try { const marks = await Mark.find({ grade: req.params.grade }); const studentMap = {}; marks.forEach(m => { if(!studentMap[m.studentId]) studentMap[m.studentId] = { name: m.name, studentId: m.studentId, totalScore: 0, count: 0 }; studentMap[m.studentId].totalScore += m.percentage; studentMap[m.studentId].count++; }); res.json(Object.values(studentMap).map(s => ({ ...s, avg: Math.round(s.totalScore / s.count) })).sort((a,b) => b.avg - a.avg)); } catch (error) { res.status(500).json({ message: "Error" }); } });
+
+app.post('/api/certificate', async (req, res) => { try { const cert = new Certificate(req.body); await cert.save(); res.json({ message: "Certificate Issued", cert }); } catch (error) { res.status(500).json({ message: "Error" }); } });
+app.get('/api/certificate/:studentId', async (req, res) => { res.json(await Certificate.find({ studentId: req.params.studentId })); });
+
+app.post('/api/parent/login', async (req, res) => { try { const { studentId } = req.body; const student = await User.findOne({ studentId }); if(!student) return res.status(400).json({ message: "Student not found" }); const marks = await Mark.find({ studentId }).sort({ createdAt: -1 }); const certificates = await Certificate.find({ studentId }); res.json({ student, marks, certificates }); } catch (error) { res.status(500).json({ message: "Server Error" }); } });
+
+app.get('/api/notifications/:grade', async (req, res) => { try { res.json(await Notification.find({ grade: req.params.grade }).sort({ createdAt: -1 }).limit(20)); } catch (error) { res.status(500).json({ message: "Error" }); } });
+
+// ===== Admin Stats =====
 app.get('/api/admin/stats', async (req, res) => {
     try {
         const totalUsers = await User.countDocuments({ role: 'student' });
@@ -234,27 +177,29 @@ app.get('/api/admin/stats', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
+// ===== Payment =====
 app.post('/api/payment', upload.single('slip'), async (req, res) => {
     try {
         const { studentId, name, grade, month, amount, reference, note } = req.body;
         let slipUrl = ''; if(req.file) slipUrl = `/uploads/${req.file.filename}`;
         await new Payment({ studentId, name, grade, month, amount: Number(amount) || 0, slipUrl, reference, note }).save();
-        if(botConnected && sock) sock.sendMessage(`${ADMIN_NUMBER}@s.whatsapp.net`, { text: `💰 Payment Slip: ${name} (${studentId}) - ${month}` }).catch(()=>{});
-        res.json({ message: "Payment Submitted!" });
-    } catch (error) { res.status(500).json({ message: "Error" }); }
+        console.log(`💰 NEW PAYMENT: ${name} (${studentId}) - ${month}`);
+        res.json({ message: "Payment Submitted! Admin අනුමත කළ පසු Unlock වේ." });
+    } catch (error) { res.status(500).json({ message: "Error uploading payment" }); }
 });
 app.get('/api/payments/:studentId', async (req, res) => { res.json(await Payment.find({ studentId: req.params.studentId }).sort({ createdAt: -1 })); });
 app.get('/api/admin/payments', async (req, res) => { res.json(await Payment.find().sort({ createdAt: -1 })); });
 app.put('/api/admin/payment/approve/:id', async (req, res) => {
     try {
         const payment = await Payment.findById(req.params.id);
+        if(!payment) return res.status(404).json({ message: "Payment not found" });
         payment.status = 'approved'; await payment.save();
         const user = await User.findOne({ studentId: payment.studentId });
         if(user && !user.paidMonths.includes(payment.month)) { user.paidMonths.push(payment.month); user.isApproved = true; await user.save(); }
-        res.json({ message: "Payment Approved!" });
+        res.json({ message: "Payment Approved & Month Unlocked!" });
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
-app.put('/api/admin/payment/reject/:id', async (req, res) => { await Payment.findByIdAndUpdate(req.params.id, { status: 'rejected' }); res.json({ message: "Rejected" }); });
+app.put('/api/admin/payment/reject/:id', async (req, res) => { try { await Payment.findByIdAndUpdate(req.params.id, { status: 'rejected' }); res.json({ message: "Payment Rejected" }); } catch (error) { res.status(500).json({ message: "Error" }); } });
 
 app.get('/api/home-stats', async (req, res) => {
     try {
@@ -262,7 +207,10 @@ app.get('/api/home-stats', async (req, res) => {
         const approvedStudents = await User.countDocuments({ role: 'student', isApproved: true });
         const totalPDFs = await Content.countDocuments({ type: { $in: ['free_pdf', 'paid_pdf'] } });
         const totalNotes = await Content.countDocuments({ type: { $in: ['free_note', 'paid_note'] } });
-        res.json({ totalStudents, approvedStudents, totalPDFs, totalNotes });
+        const grade9 = await Content.countDocuments({ grade: '9' });
+        const grade10 = await Content.countDocuments({ grade: '10' });
+        const grade11 = await Content.countDocuments({ grade: '11' });
+        res.json({ totalStudents, approvedStudents, totalPDFs, totalNotes, grade9, grade10, grade11 });
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
 
@@ -281,8 +229,4 @@ app.use(express.static(frontendPath));
 app.get('*', (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`🚀 Server running on port ${PORT}`);
-    // Auto start bot if session exists
-    if(fs.existsSync('./bot-session/creds.json')) startBot();
-});
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
