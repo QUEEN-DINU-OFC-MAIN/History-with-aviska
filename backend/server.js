@@ -5,6 +5,8 @@ const bcrypt = require('bcryptjs');
 const path = require('path');
 const multer = require('multer');
 const fs = require('fs');
+const http = require('http');
+const { Server } = require('socket.io');
 require('dotenv').config();
 
 const User = require('./models/User');
@@ -19,22 +21,46 @@ const Payment = require('./models/Payment');
 const OTP = require('./models/OTP');
 
 const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: '*' } });
+
 app.use(express.json());
 app.use(cors());
 
-// ===== Uploads Folder =====
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 const storage = multer.diskStorage({ destination: (req, file, cb) => cb(null, uploadDir), filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname) });
 const upload = multer({ storage });
 app.use('/uploads', express.static(uploadDir));
 
-// ===== MongoDB Connect =====
 mongoose.connect(process.env.MONGO_URI)
     .then(() => console.log("✅ MongoDB Connected"))
     .catch(err => console.log("❌ DB Error: ", err));
 
-// ===== OTP APIs (Demo Mode - Heroku හි වැඩ කරයි) =====
+// ===== Bot Status =====
+let botStatus = { connected: false, qr: '' };
+
+app.get('/api/bot/status', (req, res) => res.json(botStatus));
+
+app.post('/api/bot/qr', (req, res) => {
+    botStatus.qr = req.body.qr;
+    botStatus.connected = false;
+    io.emit('qr', req.body.qr);
+    res.json({ received: true });
+});
+
+app.post('/api/bot/ready', (req, res) => {
+    botStatus.connected = true;
+    botStatus.qr = '';
+    io.emit('ready', true);
+    res.json({ received: true });
+});
+
+io.on('connection', (socket) => {
+    socket.emit('status', botStatus);
+});
+
+// ===== OTP APIs =====
 app.post('/api/otp/generate', async (req, res) => {
     try {
         const { contact } = req.body;
@@ -62,7 +88,6 @@ app.post('/api/otp/send', async (req, res) => {
         const otp = Math.floor(100000 + Math.random() * 900000).toString();
         await OTP.findOneAndDelete({ contact });
         await new OTP({ contact, otp }).save();
-        // Demo: OTP එක Screen එකේ පෙන්නනවා (WhatsApp Bot එකෙන් යවන්න පුළුවන්)
         res.json({ message: "OTP Sent! (Demo Mode)", demoOtp: otp });
     } catch (error) { res.status(500).json({ message: "Error" }); }
 });
@@ -82,10 +107,19 @@ app.post('/api/register', upload.single('photo'), async (req, res) => {
         const photoUrl = (hasPhoto === 'true' && req.file) ? `/uploads/${req.file.filename}` : '';
         const useInitial = (hasPhoto !== 'true' || !req.file);
         
-        const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || '2028', profilePic: photoUrl, useInitialAvatar: useInitial });
+        const newUser = new User({ studentId, name, grade, school, contact, password: hashedPassword, examYear: examYear || '2027', profilePic: photoUrl, useInitialAvatar: useInitial });
         await newUser.save();
         
-        console.log(`📢 NEW STUDENT: ${name} (${studentId}) - Grade ${grade} - Contact: ${contact}`);
+        // Admin Alert (Bot එකට HTTP Request)
+        if(botStatus.connected) {
+            try {
+                await fetch(`${process.env.BASE_URL || 'http://localhost:5001'}/send-admin-alert`, {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ message: `New Student: ${name} (${studentId}) - Grade ${grade} - ${contact}` })
+                }).catch(()=>{});
+            } catch(e) {}
+        }
         
         res.status(201).json({ message: "Registered Successfully!", studentId, user: newUser });
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
@@ -104,7 +138,7 @@ app.post('/api/login', async (req, res) => {
     } catch (error) { res.status(500).json({ message: "Server Error" }); }
 });
 
-// ===== 3. Profile Update + Student Refresh =====
+// ===== 3. Profile Update =====
 app.put('/api/student/profile/:id', upload.single('photo'), async (req, res) => {
     try {
         const updateData = { ...req.body };
@@ -196,7 +230,6 @@ app.post('/api/payment', upload.single('slip'), async (req, res) => {
         const { studentId, name, grade, month, amount, reference, note } = req.body;
         let slipUrl = ''; if(req.file) slipUrl = `/uploads/${req.file.filename}`;
         await new Payment({ studentId, name, grade, month, amount: Number(amount) || 0, slipUrl, reference, note }).save();
-        console.log(`💰 NEW PAYMENT: ${name} (${studentId}) - ${month}`);
         res.json({ message: "Payment Submitted! Admin අනුමත කළ පසු Unlock වේ." });
     } catch (error) { res.status(500).json({ message: "Error uploading payment" }); }
 });
@@ -238,8 +271,9 @@ app.get('/admin-dashboard', (req, res) => res.sendFile(path.join(frontendPath, '
 app.get('/student-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'student-dashboard.html')));
 app.get('/parent-login', (req, res) => res.sendFile(path.join(frontendPath, 'parent-login.html')));
 app.get('/parent-dashboard', (req, res) => res.sendFile(path.join(frontendPath, 'parent-dashboard.html')));
+app.get('/bot', (req, res) => res.sendFile(path.join(frontendPath, 'bot.html')));
 app.use(express.static(frontendPath));
 app.get('*', (req, res) => res.sendFile(path.join(frontendPath, 'index.html')));
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+server.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
