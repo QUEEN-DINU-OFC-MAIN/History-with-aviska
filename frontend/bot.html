@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-  <title>𝐇𝙸𝚁𝚄 ✘ 𝐌𝙳 𝐅𝚁𝙴𝙴 𝐁𝙾𝚃</title>
+  <title>𝐇𝙸𝚁𝚄 ✘ 𝐌𝙳 𝐅𝚁𝙴𝙴 𝐁𝙾𝚃 </title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"/>
   <style>
     body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; background: black; font-family: Arial, sans-serif; overflow: hidden; }
@@ -29,7 +29,7 @@
       <div id="text">
         <i class="fa fa-user" style="color:#00ffff;"></i>
         <h3>𝐇𝙸𝚁𝚄 ✘ 𝐌𝙳 𝐅𝚁𝙴𝙴 𝐁𝙾𝚃</h3>
-        <h6>𝙲𝚁𝙴𝙰𝚃𝙴𝙳 𝙱𝚈 𝙰𝚅𝙸𝚂𝙷𝙺𝙰</h6>
+        <h6>𝙲𝚁𝙴𝙰𝚃𝙴 𝙱𝚈 𝙷𝙸𝚁𝚄𝙽 𝚅𝙸𝙺𝙰𝚂𝙸𝚃𝙷𝙰</h6>
         <h6>🔢 Enter your number with country code</h6>
         <div class="input-container">
           <input placeholder="9476xxxxxxx" type="number" id="number">
@@ -52,10 +52,7 @@
       await navigator.clipboard.writeText(obj.innerText.replace('CODE: ', ''));
       obj.innerText = "COPIED";
       obj.style = "color:blue;font-weight:bold";
-      setTimeout(() => {
-        obj.innerText = text;
-        obj.style = "color:white;font-weight:bold";
-      }, 500);
+      setTimeout(() => { obj.innerText = text; obj.style = "color:white;font-weight:bold"; }, 500);
     }
 
     b.addEventListener("click", async (e) => {
@@ -66,17 +63,11 @@
         a.innerHTML = '<a style="color:red;font-weight:bold">Invalid Number</a><br><br>';
       } else {
         const number = c.value.replace(/[^0-9]/g, "");
-        c.type = "text";
-        c.value = "+" + number;
-        c.style = "color:black;font-size:20px";
+        c.type = "text"; c.value = "+" + number; c.style = "color:black;font-size:20px";
         a.innerHTML = '<a style="color:white;font-weight:bold">Please Wait...</a><br><br>';
-        try {
-          let { data } = await axios(`/api/bot/pair?number=${number}`);
-          let code = data.code || "Service Unavailable";
-          a.innerHTML = `<font id="copy" onclick="Copy()" style="color:red;font-weight:bold" size="5">CODE: <span style="color:white;">${code}</span></font><br><br><br>`;
-        } catch(e) {
-          a.innerHTML = '<a style="color:red;font-weight:bold">Error connecting to bot</a><br><br>';
-        }
+        let { data } = await axios(`/code?number=${number}`);
+        let code = data.code || "Service Unavailable";
+        a.innerHTML = `<font id="copy" onclick="Copy()" style="color:red;font-weight:bold" size="5">CODE: <span style="color:white;">${code}</span></font><br><br><br>`;
       }
     });
 
