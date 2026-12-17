@@ -5,87 +5,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>History with Avishka - Bot Panel</title>
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: #0a0e17; color: #fff; padding: 20px; }
-        .container { max-width: 1000px; margin: auto; }
-        h1 { color: #3b82f6; text-align: center; margin-bottom: 20px; }
-        .status-box { background: #111827; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid #1e293b; text-align: center; }
-        .status-dot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; margin-right: 8px; }
-        .connected { background: #10b981; }
-        .disconnected { background: #dc2626; }
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        .card { background: #111827; padding: 20px; border-radius: 15px; border: 1px solid #1e293b; }
-        .card h3 { color: #3b82f6; margin-bottom: 15px; }
-        .log-item { background: #1e293b; padding: 10px; border-radius: 8px; margin-bottom: 8px; font-size: 0.85em; }
-        .log-item strong { color: #f59e0b; }
-        .log-item small { color: #64748b; }
-        #qrBox { text-align: center; padding: 20px; }
-        #qrBox img { max-width: 200px; background: white; padding: 10px; border-radius: 10px; }
-        .btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 10px; }
-        .btn:hover { background: #1d4ed8; }
-        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+        body { background: #0a0e17; color: #fff; font-family: Arial; text-align: center; padding: 30px; }
+        h1 { color: #3b82f6; }
+        #qrBox { margin-top: 20px; }
+        #qrBox img { max-width: 250px; background: white; padding: 10px; border-radius: 10px; }
+        .connected { color: #10b981; font-weight: bold; font-size: 1.2em; }
+        .disconnected { color: #dc2626; font-weight: bold; font-size: 1.2em; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>🤖 History with Avishka - Bot Panel</h1>
-        
-        <div class="status-box">
-            <span class="status-dot" id="statusDot"></span>
-            <span id="statusText">Checking...</span>
-            <div id="qrBox" style="display:none;">
-                <p style="color:#f59e0b; margin-bottom:10px;">📱 Scan QR with WhatsApp</p>
-                <img id="qrImg" src="" alt="QR Code">
-                <p style="color:#64748b; font-size:0.85em; margin-top:10px;">WhatsApp -> Linked Devices -> Link a Device</p>
-            </div>
-        </div>
-
-        <div class="grid">
-            <div class="card">
-                <h3>🔐 OTP Logs</h3>
-                <div id="otpLogs"></div>
-            </div>
-            <div class="card">
-                <h3>📢 Admin Alerts</h3>
-                <div id="alertLogs"></div>
-            </div>
-        </div>
+    <h1>🤖 History with Avishka - WhatsApp Bot</h1>
+    <p id="statusText">Checking...</p>
+    <div id="qrBox" style="display:none;">
+        <p>📱 Scan this QR with WhatsApp</p>
+        <img id="qrImg" src="">
+        <p style="color:#64748b; font-size:0.85em;">WhatsApp -> Linked Devices -> Link a Device</p>
     </div>
-
     <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
     <script>
         async function fetchStatus() {
             try {
                 const res = await fetch('/api/bot/status');
                 const data = await res.json();
-                
-                const dot = document.getElementById('statusDot');
                 const text = document.getElementById('statusText');
                 const qrBox = document.getElementById('qrBox');
-                
                 if(data.connected) {
-                    dot.className = 'status-dot connected';
-                    text.innerText = '✅ Bot Connected - History with Avishka';
+                    text.className = 'connected'; text.innerText = '✅ Bot Connected!';
                     qrBox.style.display = 'none';
                 } else {
-                    dot.className = 'status-dot disconnected';
-                    text.innerText = '❌ Bot Disconnected';
+                    text.className = 'disconnected'; text.innerText = '❌ Bot Disconnected';
                     if(data.qr) {
                         qrBox.style.display = 'block';
                         const canvas = document.createElement('canvas');
-                        QRCode.toCanvas(canvas, data.qr, { width: 200 }, (err) => {
+                        QRCode.toCanvas(canvas, data.qr, { width: 250 }, (err) => {
                             if(!err) document.getElementById('qrImg').src = canvas.toDataURL();
                         });
                     }
                 }
-                
-                // OTP Logs
-                const otpLogs = document.getElementById('otpLogs');
-                otpLogs.innerHTML = data.otpLogs.slice(-10).reverse().map(l => `<div class="log-item"><strong>${l.contact}</strong>: ${l.otp} <small>${new Date(l.time).toLocaleTimeString()}</small></div>`).join('') || '<p style="color:#64748b;">No OTPs yet.</p>';
-                
-                // Alert Logs
-                const alertLogs = document.getElementById('alertLogs');
-                alertLogs.innerHTML = data.alertLogs.slice(-10).reverse().map(l => `<div class="log-item">${l.message} <small>${new Date(l.time).toLocaleTimeString()}</small></div>`).join('') || '<p style="color:#64748b;">No alerts yet.</p>';
             } catch(e) { console.log(e); }
         }
         fetchStatus();
