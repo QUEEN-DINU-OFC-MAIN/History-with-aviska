@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>History with Avishka - WhatsApp Bot Connect</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body { background: #0a0e17; color: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; padding: 30px; margin: 0; }
+        h1 { color: #3b82f6; margin-bottom: 10px; }
+        .status-box { background: #111827; padding: 25px; border-radius: 15px; border: 1px solid #1e293b; max-width: 500px; margin: 20px auto; }
+        .status-dot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; margin-right: 8px; }
+        .connected { background: #10b981; }
+        .disconnected { background: #dc2626; }
+        .status-text { font-size: 1.2em; font-weight: bold; }
+        #qrBox { display: none; margin-top: 20px; }
+        #qrBox img { max-width: 250px; background: white; padding: 15px; border-radius: 10px; border: 3px solid #3b82f6; }
+        .steps { text-align: left; margin-top: 20px; color: #94a3b8; font-size: 0.9em; line-height: 1.8; }
+        .steps strong { color: #3b82f6; }
+        .log-box { background: #111827; padding: 15px; border-radius: 10px; margin-top: 20px; text-align: left; font-size: 0.85em; color: #94a3b8; max-height: 200px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>🤖 History with Avishka - WhatsApp Bot</h1>
+    <p style="color:#94a3b8;">Connect your WhatsApp to send OTP</p>
+
+    <div class="status-box">
+        <span class="status-dot disconnected" id="statusDot"></span>
+        <span class="status-text" id="statusText">Checking...</span>
+        
+        <div id="qrBox">
+            <p style="color:#f59e0b; margin-bottom:10px;">📱 Scan this QR with WhatsApp</p>
+            <img id="qrImg" src="" alt="QR Code">
+            <div class="steps">
+                <strong>Steps:</strong><br>
+                1. WhatsApp Open කරන්න<br>
+                2. Settings -> Linked Devices<br>
+                3. Link a Device -> Scan QR
+            </div>
+        </div>
+    </div>
+
+    <div class="log-box" id="logBox">
+        <p>Waiting for connection...</p>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+    <script>
+        const socket = io('https://history-with-f80e6967741d.herokuapp.com', { transports: ['websocket'] });
+        
+        socket.on('qr', (qr) => {
+            document.getElementById('statusText').innerText = '📱 QR Code Ready - Scan Now';
+            document.getElementById('statusDot').className = 'status-dot disconnected';
+            document.getElementById('qrBox').style.display = 'block';
+            
+            const canvas = document.createElement('canvas');
+            QRCode.toCanvas(canvas, qr, { width: 250 }, (err) => {
+                if(!err) document.getElementById('qrImg').src = canvas.toDataURL();
+            });
+            addLog('QR Code generated. Please scan.');
+        });
+
+        socket.on('ready', () => {
+            document.getElementById('statusText').innerText = '✅ Bot Connected!';
+            document.getElementById('statusDot').className = 'status-dot connected';
+            document.getElementById('qrBox').style.display = 'none';
+            addLog('✅ Bot Connected Successfully!');
+        });
+
+        socket.on('authenticated', () => {
+            addLog('🔐 Authenticated!');
+        });
+
+        socket.on('auth_failure', () => {
+            addLog('❌ Authentication Failed. Try again.');
+        });
+
+        socket.on('status', (data) => {
+            if(data.connected) {
+                document.getElementById('statusText').innerText = '✅ Bot Connected!';
+                document.getElementById('statusDot').className = 'status-dot connected';
+                document.getElementById('qrBox').style.display = 'none';
+            } else {
+                document.getElementById('statusText').innerText = '❌ Bot Disconnected';
+                document.getElementById('statusDot').className = 'status-dot disconnected';
+            }
+        });
+
+        function addLog(msg) {
+            const logBox = document.getElementById('logBox');
+            logBox.innerHTML += `<p>${new Date().toLocaleTimeString()} - ${msg}</p>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+    </script>
+</body>
+</html>
