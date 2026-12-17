@@ -3,97 +3,60 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>History with Avishka - Bot Connect</title>
+    <title>Bot Connect</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body { background: #0a0e17; color: #fff; text-align: center; padding: 30px; }
         h1 { color: #3b82f6; margin-bottom: 10px; }
-        .subtitle { color: #94a3b8; margin-bottom: 20px; }
         .status-box { background: #111827; padding: 25px; border-radius: 15px; border: 1px solid #1e293b; max-width: 500px; margin: 20px auto; }
         .status-dot { display: inline-block; width: 15px; height: 15px; border-radius: 50%; margin-right: 8px; }
-        .connected { background: #10b981; }
-        .disconnected { background: #dc2626; }
-        .status-text { font-size: 1.2em; font-weight: bold; }
-        #pairBox { display: none; margin-top: 20px; }
+        .connected { background: #10b981; } .disconnected { background: #dc2626; }
+        .pair-code { font-size: 2em; font-weight: bold; color: #f59e0b; letter-spacing: 5px; margin: 15px 0; }
         #pairBox input { width: 100%; padding: 12px; border: 1px solid #334155; border-radius: 8px; background: #0a0e17; color: #fff; margin-bottom: 10px; }
         #pairBox button { width: 100%; padding: 12px; background: #25D366; color: white; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
-        .pair-code { font-size: 2em; font-weight: bold; color: #f59e0b; letter-spacing: 5px; margin: 15px 0; }
         .steps { text-align: left; margin-top: 20px; color: #94a3b8; font-size: 0.9em; line-height: 1.8; background: #0f172a; padding: 15px; border-radius: 10px; }
-        .steps strong { color: #3b82f6; }
-        .log-box { background: #111827; padding: 15px; border-radius: 10px; margin-top: 20px; text-align: left; font-size: 0.85em; color: #94a3b8; max-height: 200px; overflow-y: auto; border: 1px solid #1e293b; }
     </style>
 </head>
 <body>
     <h1>🤖 History with Avishka - WhatsApp Bot</h1>
-    <p class="subtitle">Connect WhatsApp via Pair Code</p>
-
+    <p>Connect via Pair Code</p>
     <div class="status-box">
         <span class="status-dot disconnected" id="statusDot"></span>
-        <span class="status-text" id="statusText">Checking...</span>
-        
-        <div id="pairBox">
-            <input type="tel" id="phoneInput" placeholder="94771234567" maxlength="15">
+        <span id="statusText">Checking...</span>
+        <div id="pairBox" style="margin-top:20px;">
+            <input type="tel" id="phoneInput" placeholder="94773228284" maxlength="15">
             <button onclick="requestPair()">🔐 Request Pair Code</button>
-            <div id="pairCodeDisplay"></div>
+            <div class="pair-code" id="pairCode"></div>
             <div class="steps">
-                <strong>Steps:</strong><br>
                 1. ඔයාගේ WhatsApp Number එක දාන්න (94771234567)<br>
                 2. Request Pair Code ඔබන්න<br>
                 3. එන Code එක WhatsApp -> Linked Devices -> Link with Phone Number වලට දාන්න
             </div>
         </div>
     </div>
-
-    <div class="log-box" id="logBox">
-        <p>Waiting for connection...</p>
-    </div>
-
-    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script>
-        const socket = io('https://history-with-f80e6967741d.herokuapp.com', { transports: ['websocket'] });
-        
-        socket.on('connect', () => addLog('🔌 Connected to server'));
-        socket.on('disconnect', () => addLog('❌ Disconnected'));
-        
-        socket.on('qr', (data) => {
-            if(data.type === 'pair') {
-                document.getElementById('statusText').innerText = '🔐 Pair Code Ready!';
-                document.getElementById('pairCodeDisplay').innerHTML = `<div class="pair-code">${data.qr}</div><p style="color:#94a3b8; font-size:0.85em;">WhatsApp -> Linked Devices -> Link with Phone Number වලට මේ Code එක දාන්න</p>`;
-                addLog('Pair code: ' + data.qr);
-            }
-        });
-        
-        socket.on('ready', () => {
-            document.getElementById('statusText').innerText = '✅ Bot Connected!';
-            document.getElementById('statusDot').className = 'status-dot connected';
-            document.getElementById('pairBox').style.display = 'none';
-            addLog('✅ Bot Connected Successfully!');
-        });
-        
-        socket.on('status', (data) => {
+        async function fetchStatus() {
+            const res = await fetch('/api/bot/status');
+            const data = await res.json();
             if(data.connected) {
-                document.getElementById('statusText').innerText = '✅ Bot Connected!';
                 document.getElementById('statusDot').className = 'status-dot connected';
-                document.getElementById('pairBox').style.display = 'none';
+                document.getElementById('statusText').innerText = '✅ Bot Connected!';
+                document.getElementById('pairCode').innerText = '';
             } else {
-                document.getElementById('statusText').innerText = '❌ Bot Disconnected';
                 document.getElementById('statusDot').className = 'status-dot disconnected';
-                document.getElementById('pairBox').style.display = 'block';
+                document.getElementById('statusText').innerText = '❌ Bot Disconnected';
+                if(data.pairCode) document.getElementById('pairCode').innerText = data.pairCode;
             }
-        });
-        
+        }
         async function requestPair() {
             const phone = document.getElementById('phoneInput').value.trim();
             if(!/^\d{10,15}$/.test(phone)) { alert('Invalid number. Use: 94771234567'); return; }
-            await fetch('/api/bot/pair', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ phone }) });
-            addLog('Pair code requested for ' + phone);
+            const res = await fetch('/api/bot/pair', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ phone }) });
+            const data = await res.json();
+            if(data.pairCode) document.getElementById('pairCode').innerText = data.pairCode;
+            else alert('Pair code failed. Check logs.');
         }
-        
-        function addLog(msg) {
-            const logBox = document.getElementById('logBox');
-            logBox.innerHTML += `<p>${new Date().toLocaleTimeString()} - ${msg}</p>`;
-            logBox.scrollTop = logBox.scrollHeight;
-        }
+        fetchStatus(); setInterval(fetchStatus, 5000);
     </script>
 </body>
 </html>
