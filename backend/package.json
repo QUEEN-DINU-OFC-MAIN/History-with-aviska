@@ -2,7 +2,6 @@
   "name": "history-backend",
   "version": "1.0.0",
   "description": "History with Avishka - LMS + Bot",
-  "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -18,7 +17,7 @@
     "socket.io": "^4.7.2",
     "axios": "^1.6.0",
     "pino": "^8.17.2",
-    "supunfernando-vip-baileys": "latest"
+    "@whiskeysockets/baileys": "^6.6.0"
   },
   "engines": {
     "node": "20.x"
